@@ -26,9 +26,11 @@
 // Kitap işaretleri: owned (Kütüphanemde), wish (Satın alınacak), favorite (Seçkin), private (Özel),
 // status (okunuyor / okunacak / bitti = okudum), topics [konu id], toReadOrder, wishOrder, listStars.
 
+import * as C from './crypto.js?v=3.6.0';
+
 const DB_NAME = 'kitap-notlari';
-const DB_VERSION = 6;
-export const STORES = ['books', 'quotes', 'thoughts', 'notebooks', 'moments', 'days', 'prompts', 'nbooks', 'notes', 'shopcats', 'shopitems', 'isbnmemo', 'topics', 'pagemarks', 'posts', 'readlog'];
+const DB_VERSION = 7;
+export const STORES = ['books', 'quotes', 'thoughts', 'notebooks', 'moments', 'days', 'prompts', 'nbooks', 'notes', 'shopcats', 'shopitems', 'isbnmemo', 'topics', 'pagemarks', 'posts', 'readlog', 'collections', 'words'];
 const FILE_STORE = 'files';
 let dbPromise = null;
 
@@ -57,8 +59,56 @@ async function getAll(store) {
   });
 }
 
+// ---- 🔐 Kasa: açıksa Günlük, Düşünceler, Özel Notlar ve günlük fotoğrafları cihazda şifreli saklanır ----
+// Kayıt diskte { id, createdAt, updatedAt, nbId?, vbox } olarak durur; içerik yalnızca ana anahtar (parola /
+// kurtarma kodu ile açılır) bellekteyken çözülür. Kasa kilitlenince düz metin bellekten atılır.
+export const VAULT_STORES = ['moments', 'thoughts', 'notes'];
+export const vault = { mk: null, on: () => !!getSettings().vault && !!getSettings().crypt, open: () => !!vault.mk, sealedCount: 0 };
+export const isVaultRec = (store, x) => !!x && !x.deleted && (store === 'moments' || store === 'thoughts' || (store === 'notes' && x.nbId === NB_PRIVATE));
+async function sealRec(store, x) {
+  if (!vault.on() || !VAULT_STORES.includes(store) || !isVaultRec(store, x)) return x;
+  if (!vault.mk) throw new Error('🔐 Kasa kilitli: önce parolanızla açın.');
+  const r = { id: x.id, createdAt: x.createdAt, updatedAt: x.updatedAt, vbox: await C.sealJson(vault.mk, x) };
+  if (store === 'notes') r.nbId = x.nbId;
+  return r;
+}
+async function unsealRec(rec, mk = vault.mk) { return C.openJson(mk, rec.vbox); }
+/** Kasayı aç: diskteki şifreli kayıtları çöz ve belleğe al */
+export async function unlockVault(mk) {
+  vault.mk = mk;
+  for (const store of VAULT_STORES) {
+    for (const rec of await getAll(store)) if (rec.vbox) { try { S[store].set(rec.id, await unsealRec(rec)); } catch (e) { /* çözülemeyen kayıt atlanır */ } }
+  }
+  vault.sealedCount = 0;
+}
+/** Kasayı kilitle: düz metni bellekten at */
+export function lockVault() {
+  if (!vault.on()) { vault.mk = null; return; }
+  vault.mk = null;
+  for (const store of VAULT_STORES) for (const [id, x] of [...S[store]]) if (isVaultRec(store, x)) { S[store].delete(id); vault.sealedCount++; }
+  vaultHooks.forEach((f) => { try { f(); } catch (e) { /* yok say */ } });
+}
+export const vaultHooks = [];
+/** Kasayı aç/kapat: bütün kayıtları yeniden yaz (mk bellekte olmalı) */
+export async function setVault(on, mk) {
+  vault.mk = mk;
+  if (!on) await unlockVault(mk);
+  setSettings({ vault: !!on });
+  for (const store of VAULT_STORES) await putMany(store, [...S[store].values()].filter((x) => isVaultRec(store, x)));
+  for (const f of await getAll(FILE_STORE)) if (f.kind === 'photo') { const full = await getFile(f.id); if (full && full.blob) await putMany(FILE_STORE, [await sealFile({ ...full })]); }
+  if (!on) vault.mk = null;
+}
+async function sealFile(rec) {
+  if (rec.kind !== 'photo' || !vault.on() || !rec.blob) return rec;
+  if (!vault.mk) throw new Error('🔐 Kasa kilitli');
+  const bytes = new Uint8Array(await rec.blob.arrayBuffer());
+  const out = { ...rec, ebox: await C.sealBytes(vault.mk, bytes) }; delete out.blob; return out;
+}
+
 async function putMany(store, items) {
   if (!items.length) return;
+  if (VAULT_STORES.includes(store) && vault.on()) items = await Promise.all(items.map((x) => sealRec(store, x)));
+  else if (store === FILE_STORE && vault.on()) items = await Promise.all(items.map((x) => sealFile(x)));
   const d = await openDB();
   return new Promise((resolve, reject) => {
     const t = d.transaction(store, 'readwrite');
@@ -112,7 +162,9 @@ export function migrateQuote(q) {
 
 export async function load() {
   const all = await Promise.all(STORES.map((s) => getAll(s)));
-  STORES.forEach((s, i) => { S[s] = new Map(all[i].map((x) => [x.id, x])); });
+  vault.sealedCount = 0;
+  STORES.forEach((s, i) => { S[s] = new Map(all[i].filter((x) => { if (x.vbox) { vault.sealedCount++; return false; } return true; }).map((x) => [x.id, x])); });
+  if (vault.mk) await unlockVault(vault.mk);
   const migrated = [...S.quotes.values()].filter((q) => migrateQuote(q));
   if (migrated.length) await putMany('quotes', migrated);
   await ensureSeeds();
@@ -175,6 +227,10 @@ export function allPagemarks() { return live('pagemarks').filter((m) => getBook(
 export function posts() { return live('posts'); }
 /** Okuma süresi kaydı: { id: 'YYYY-MM-DD_kitapId', date, bookId, minutes, pages } */
 export function readlog() { return live('readlog'); }
+export function collections() { return live('collections').sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')); }
+export function getCollection(id) { const c = S.collections.get(id); return c && !c.deleted ? c : null; }
+export function words() { return live('words'); }
+export function getWord(id) { const w = S.words.get(id); return w && !w.deleted ? w : null; }
 export function getPost(id) { const p = S.posts.get(id); return p && !p.deleted ? p : null; }
 export function getDay(date) { const d = S.days.get(date); return d && !d.deleted ? d : null; }
 
@@ -236,6 +292,10 @@ export async function getFile(id) {
     const r = d.transaction(FILE_STORE, 'readonly').objectStore(FILE_STORE).get(id);
     r.onsuccess = () => resolve(r.result || null);
     r.onerror = () => reject(r.error);
+  }).then(async (f) => {
+    if (!f || !f.ebox) return f;
+    if (!vault.mk) return null; // kasa kilitli
+    try { const bytes = await C.openBytes(vault.mk, f.ebox); const o = { ...f, blob: new Blob([bytes], { type: f.type || 'image/jpeg' }) }; delete o.ebox; return o; } catch (e) { return null; }
   });
 }
 export async function deleteFile(id) {
@@ -254,17 +314,48 @@ function b64ToBlob(b64, type) { const bin = atob(b64); const a = new Uint8Array(
 export async function exportBackup({ withFiles = false } = {}) {
   const out = { app: 'kitap-notlari', version: 3, exportedAt: new Date().toISOString() };
   STORES.forEach((s) => { out[s] = [...S[s].values()]; });
-  if (withFiles) {
-    const files = await allFiles();
-    out.files = [];
-    for (const f of files) {
-      const owner = [...S.books.values()].find((b) => b.fileId === f.id && !b.deleted);
-      if (!owner || !f.blob) continue;
-      out.files.push({ id: f.id, name: f.name, type: f.type, size: f.size, updatedAt: f.updatedAt, data: await blobToB64(f.blob) });
-    }
+  if (vault.on()) {
+    // Kasa açıksa bu bölümler yedekte de şifreli kalır; açmak için aynı parola / kurtarma kodu gerekir
+    for (const s of VAULT_STORES) out[s] = await getAll(s);
+    out.vault = getSettings().crypt;
+  }
+  // Günlük fotoğrafları ve alıntı sayfa fotoğrafları her zaman; e-kitap/makale dosyaları yalnızca istenirse
+  const files = await allFiles();
+  out.files = [];
+  const usedSmall = new Set([...S.moments.values(), ...S.quotes.values()].filter((x) => !x.deleted).flatMap((x) => [...(x.photos || []).map((p) => p.fileId), x.photoId]).filter(Boolean));
+  for (const f of files) {
+    if (f.ebox && f.kind === 'photo') { out.files.push({ id: f.id, name: f.name, type: f.type, size: f.size, kind: f.kind, owner: f.owner, updatedAt: f.updatedAt, ebox: f.ebox }); continue; }
+    if (!f.blob) continue;
+    const small = (f.kind === 'photo' || f.kind === 'qphoto') && usedSmall.has(f.id);
+    const book = withFiles && [...S.books.values()].some((b) => b.fileId === f.id && !b.deleted);
+    if (!small && !book) continue;
+    out.files.push({ id: f.id, name: f.name, type: f.type, size: f.size, kind: f.kind, owner: f.owner, updatedAt: f.updatedAt, data: await blobToB64(f.blob) });
   }
   return out;
 }
+
+// Kimlikler sayfada HTML özniteliklerine yazılır: yedekten yalnızca güvenli biçimdeki kimlikler alınır
+const SAFE_ID = /^[A-Za-z0-9._:@-]{1,200}$/;
+const REF_KEYS = ['bookId', 'fileId', 'nbId', 'notebookId', 'photoId', 'catId', 'quoteId'];
+function safeRec(x) {
+  if (typeof x.id !== 'string' || !SAFE_ID.test(x.id)) return false;
+  for (const k of REF_KEYS) if (x[k] != null && x[k] !== '' && (typeof x[k] !== 'string' || !SAFE_ID.test(x[k]))) return false;
+  if (Array.isArray(x.photos)) x.photos = x.photos.filter((p) => p && typeof p.id === 'string' && SAFE_ID.test(p.id) && (p.fileId == null || SAFE_ID.test(String(p.fileId))));
+  if (Array.isArray(x.items)) x.items = x.items.filter((i) => i && ['quote', 'thought', 'note', 'book'].includes(i.kind) && typeof i.id === 'string' && SAFE_ID.test(i.id));
+  if (Array.isArray(x.topics)) x.topics = x.topics.filter((t) => typeof t === 'string' && SAFE_ID.test(t));
+  if (Array.isArray(x.parts)) x.parts = x.parts.filter((p) => p && typeof p.id === 'string' && SAFE_ID.test(p.id));
+  if (x.leitner && typeof x.leitner === 'object') x.leitner = { box: Math.min(5, Math.max(1, parseInt(x.leitner.box, 10) || 1)), due: /^\d{4}-\d{2}-\d{2}$/.test(x.leitner.due || '') ? x.leitner.due : '', seen: parseInt(x.leitner.seen, 10) || 0 };
+  return true;
+}
+
+/** Yedekteki şifreli (kasa) kayıtları verilen anahtarla çöz: data yerinde değişir */
+export async function openVaultBackup(data, mk) {
+  for (const s of VAULT_STORES) if (Array.isArray(data[s])) data[s] = await Promise.all(data[s].map(async (x) => (x && x.vbox ? unsealRec(x, mk) : x)));
+  if (Array.isArray(data.files)) for (const f of data.files) if (f && f.ebox) { const bytes = await C.openBytes(mk, f.ebox); f.data = C.b64(bytes); delete f.ebox; }
+  delete data.vault;
+  return data;
+}
+export const backupHasVault = (data) => !!data && (VAULT_STORES.some((s) => Array.isArray(data[s]) && data[s].some((x) => x && x.vbox)) || (Array.isArray(data.files) && data.files.some((f) => f && f.ebox)));
 
 // Birleştirme: aynı kayıt iki cihazda da varsa, en son güncellenen kazanır.
 export async function importBackup(data) {
@@ -278,6 +369,8 @@ export async function importBackup(data) {
     const put = [];
     for (const x of list) {
       if (!x || !x.id) continue;
+      if (x.vbox) { stats.skipped = (stats.skipped || 0) + 1; continue; } // önce openVaultBackup ile çözülmeli
+      if (!safeRec(x)) { stats.skipped = (stats.skipped || 0) + 1; continue; }
       if (store === 'quotes') migrateQuote(x);
       const cur = S[store].get(x.id);
       if (newer(x, cur)) { put.push(x); cur ? stats.updated++ : stats.added++; S[store].set(x.id, x); }
@@ -286,10 +379,10 @@ export async function importBackup(data) {
   }
   if (Array.isArray(data.files)) {
     for (const f of data.files) {
-      if (!f || !f.id || !f.data) continue;
+      if (!f || !f.id || !f.data || !SAFE_ID.test(String(f.id))) { if (f && f.ebox) stats.skipped = (stats.skipped || 0) + 1; continue; }
       const cur = await getFile(f.id);
       if (cur && (cur.updatedAt || '') >= (f.updatedAt || '')) continue;
-      await putMany(FILE_STORE, [{ id: f.id, name: f.name, type: f.type, size: f.size, updatedAt: f.updatedAt, blob: b64ToBlob(f.data, f.type) }]);
+      await putMany(FILE_STORE, [{ id: f.id, name: f.name, type: f.type, size: f.size, ...(f.kind === 'photo' || f.kind === 'qphoto' ? { kind: f.kind, owner: f.owner } : {}), updatedAt: f.updatedAt, blob: b64ToBlob(f.data, f.type) }]);
       stats.files = (stats.files || 0) + 1;
     }
   }

@@ -5,8 +5,8 @@
 // - Metni seçip "Alıntılarıma aktar": kitabın Alıntılar bölümüne, renkli vurguyla; orijinal dosyadaki yeri
 //   (PDF/Word/TXT/EPUB, sayfa ya da konum) kaynak/dipnot olarak alıntıya yazılır.
 // - Sayfaya "tekrar oku" işareti ve sayfa yorumu; kaldığı yerden devam.
-import * as DB from './db.js?v=3.5.7';
-import { $, esc, view, toast, openSheet, closeSheet, confirmDialog, go, fmtDateTime } from './ui.js?v=3.5.7';
+import * as DB from './db.js?v=3.6.0';
+import { $, esc, view, toast, openSheet, closeSheet, confirmDialog, go, fmtDateTime } from './ui.js?v=3.6.0';
 
 export const hooks = { openQuoteEditor: null };
 
@@ -298,11 +298,14 @@ export async function renderReader(bookId, params) {
       <button class="rd-ic" data-r="reread" title="Bu sayfayı tekrar okunacaklara ekle">🔖</button>
       <button class="rd-ic" data-r="comment" title="Bu sayfaya yorum ekle">💬</button>
       <button class="rd-ic" data-r="marks" title="İşaretler ve alıntılar">📑</button>
+      <button class="rd-ic" data-r="search" title="Kitapta ara">🔍</button>
       <button class="rd-ic" data-r="prefs" title="Okuma ayarları">Aa</button>
+      <button class="rd-ic" data-r="full" title="Tam ekran (çubukları gizle)">⛶</button>
     </div>
     <div class="rd-stage" id="rd-stage"><div class="loading-box"><div class="spinner"></div><div id="rd-load">Kitap açılıyor…</div></div></div>
     <div class="rd-warn" id="rd-warn" hidden><span>⚠️ Bu sayfanın metni taramadan bozuk geliyor (PDF'in kendi metni).</span><button class="btn sm" data-r="mode">📄 Orijinal görünüm</button><button class="rd-ic sm" data-r="warn-x" aria-label="Kapat">✕</button></div>
-    <div class="rd-sel" id="rd-sel" hidden><button class="btn primary" data-r="save-sel">📥 Alıntılarıma aktar</button></div>
+    <div class="rd-sel" id="rd-sel" hidden><button class="btn primary" data-r="save-sel">📥 Alıntılarıma aktar</button><button class="btn" data-r="word-sel">📒 Kelime</button></div>
+    <button class="rd-exitfull" data-r="full" id="rd-exitfull" hidden aria-label="Tam ekrandan çık">⛶</button>
     <div class="rd-bottom">
       <button class="rd-ic" data-r="prev" aria-label="Önceki sayfa">‹</button>
       <button class="rd-page" data-r="goto" id="rd-page">…</button>
@@ -703,6 +706,58 @@ function gotoDialog() {
   setTimeout(() => { n.focus(); n.select(); }, 200);
 }
 
+// ----- Tam ekran: üst/alt çubuklar gizlenir; köşedeki ⛶ ile geri gelir -----
+function toggleFull() {
+  const root = $('#reader'); if (!root) return;
+  const on = !root.classList.contains('immersive');
+  root.classList.toggle('immersive', on);
+  $('#rd-exitfull').hidden = !on;
+  try {
+    if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  } catch (e) { /* desteklenmiyorsa yalnızca çubuklar gizlenir */ }
+  setTimeout(() => { if (!R) return; if (R.mode === 'orig') renderPdfPage(R.page); else { const frac = R.pages > 1 ? R.page / (R.pages - 1) : 0; layoutFlow(); gotoPage(Math.round(frac * Math.max(0, R.pages - 1)), false); } }, 350);
+}
+
+// ----- Kitapta ara -----
+const foldTr = (x) => x.toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i');
+function openSearch() {
+  const s = openSheet({
+    title: '🔍 Kitapta ara',
+    body: `<div class="searchbar" style="margin-bottom:10px"><input id="rs-q" type="search" placeholder="Kelime ya da ifade" enterkeyhint="search" style="flex:1;border:0;outline:0;background:transparent;color:inherit;font:inherit"><button class="btn sm primary" data-x="go">Ara</button></div>
+      <div id="rs-out" class="small muted">${R.mode === 'orig' ? 'Orijinal görünümde PDF sayfalarının metni taranır.' : ''}</div>`,
+  });
+  const q = $('#rs-q', s), out = $('#rs-out', s);
+  let token = 0;
+  const run = async () => {
+    const term = q.value.trim(); if (term.length < 2) { out.textContent = 'En az 2 harf yazın.'; return; }
+    const my = ++token, ft = foldTr(term), hits = [];
+    const snip = (txt, i) => { const a = Math.max(0, i - 50), b = Math.min(txt.length, i + term.length + 60); return { pre: (a ? '…' : '') + txt.slice(a, i), mid: txt.slice(i, i + term.length), post: txt.slice(i + term.length, b) + (b < txt.length ? '…' : '') }; };
+    const findAll = (txt, cb) => { const f = foldTr(txt); if (f.length !== txt.length) { let i = txt.toLocaleLowerCase('tr').indexOf(term.toLocaleLowerCase('tr')); while (i >= 0 && hits.length < 200) { cb(i); i = txt.toLocaleLowerCase('tr').indexOf(term.toLocaleLowerCase('tr'), i + 1); } return; } let i = f.indexOf(ft); while (i >= 0 && hits.length < 200) { cb(i); i = f.indexOf(ft, i + 1); } };
+    if (R.mode === 'orig' && R.pdf) {
+      for (let p = 1; p <= R.pdf.numPages && hits.length < 200; p++) {
+        if (my !== token) return;
+        if (p % 10 === 1) out.textContent = `Taranıyor… ${p}/${R.pdf.numPages}`;
+        const tc = await (await R.pdf.getPage(p)).getTextContent();
+        const txt = tc.items.map((it) => it.str + (it.hasEOL ? ' ' : '')).join('');
+        findAll(txt, (i) => hits.push({ page: p - 1, label: `PDF s. ${p}`, ...snip(txt, i) }));
+      }
+    } else if (R.flow) {
+      for (const n of textNodes(R.flow)) {
+        findAll(n.data, (i) => { const rg = document.createRange(); rg.setStart(n, i); rg.setEnd(n, Math.min(n.data.length, i + term.length)); const rr = rg.getClientRects()[0]; const fr = R.flow.getBoundingClientRect(); const pg = rr ? Math.max(0, Math.min(R.pages - 1, Math.floor((rr.left - fr.left + 2) / R.W))) : pageOfNode(n.parentElement); hits.push({ page: pg, label: `s. ${pg + 1}`, ...snip(n.data, i) }); });
+        if (hits.length >= 200) break;
+      }
+    }
+    if (my !== token) return;
+    out.className = '';
+    out.innerHTML = hits.length ? `<p class="small muted">${hits.length >= 200 ? 'İlk 200 sonuç' : hits.length + ' sonuç'}</p>` + hits.map((h, k) => `<button class="rs-hit" data-k="${k}"><b>${esc(h.label)}</b> <span>${esc(h.pre)}<mark>${esc(h.mid)}</mark>${esc(h.post)}</span></button>`).join('') : '<p class="small muted">Bulunamadı.</p>';
+    out.querySelectorAll('.rs-hit').forEach((b) => { b.onclick = async () => { const h = hits[+b.dataset.k]; await closeSheet(); gotoPage(h.page, false); }; });
+  };
+  $('[data-x="go"]', s).onclick = run;
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+  setTimeout(() => q.focus(), 200);
+}
+
 // ----- Olaylar -----
 function bindReader() {
   const root = $('#reader'); if (!root) return;
@@ -715,6 +770,9 @@ function bindReader() {
       if (a === 'next') gotoPage(R.page + 1, true, 1);
       if (a === 'goto') gotoDialog();
       if (a === 'prefs') openPrefs();
+      if (a === 'full') toggleFull();
+      if (a === 'search') openSearch();
+      if (a === 'word-sel') { const sl = currentSelection(); if (!sl) { toast('Önce bir kelime seçin'); return; } window.getSelection().removeAllRanges(); $('#rd-sel').hidden = true; if (hooks.addWord) hooks.addWord(sl.text, R.book.id, sl.page); }
       if (a === 'warn-x') { R.warnOff = true; $('#rd-warn').hidden = true; }
       if (a === 'marks') openMarks();
       if (a === 'reread') toggleReread();
@@ -758,6 +816,7 @@ function bindReader() {
   R.cleanup = () => {
     tickReading(0); flushReading();
     document.removeEventListener('keydown', onKey); document.removeEventListener('selectionchange', onSel); window.removeEventListener('resize', onResize);
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     document.body.classList.remove('reading');
     if (R.mode !== 'orig') savePos();
   };

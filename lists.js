@@ -1,9 +1,10 @@
 // 📚 Kitap listeleri: Okuyorum, Okunacak, Kütüphanem, Satın Alınacak, Seçkin, Özel.
 // Kitap bir kez kaydedilir; listeler işaretlerle çalışır. Konu başlıkları kitap ve makalelerde ortaktır.
-import * as DB from './db.js?v=3.5.7';
-import * as EX from './export.js?v=3.5.7';
-import * as Lock from './lock.js?v=3.5.7';
-import { $, esc, view, toast, openSheet, closeSheet, confirmDialog, rerender, go, norm, today, fmtDate } from './ui.js?v=3.5.7';
+import * as DB from './db.js?v=3.6.0';
+import * as EX from './export.js?v=3.6.0';
+import * as Lock from './lock.js?v=3.6.0';
+import { $, esc, view, toast, openSheet, closeSheet, confirmDialog, rerender, go, norm, today, fmtDate } from './ui.js?v=3.6.0';
+import { bookBadges } from './extras.js?v=3.6.0';
 
 // Ayrı bölümler (menüde / Diğer'de): Kütüphanem, Satın Alınacaklar, Seçkin, Özel Kitaplar, E-kitaplar.
 // Okuma listeleri (ana sayfadan açılır): Okuyorum, Okumak istediklerim, Okuduklarım.
@@ -74,7 +75,7 @@ function listCard(b, key, idx) {
     <a class="lc-main" href="#/book/${b.id}">${thumbHtml(b)}<div class="lc-body">
       <div class="lc-title">${esc(b.title)}</div>
       <div class="lc-sub">${esc(b.author || '—')}</div>
-      ${tags || starField ? `<div class="lc-tags">${starField ? miniStars(b, starField) : ''}${tags}</div>` : ''}
+      ${tags || starField || bookBadges(b) ? `<div class="lc-tags">${starField ? miniStars(b, starField) : ''}${tags}${bookBadges(b)}</div>` : ''}
     </div></a>
     ${act}
   </article>`;

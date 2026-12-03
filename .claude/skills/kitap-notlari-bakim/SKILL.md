@@ -33,7 +33,11 @@ GitHub Pages `main` dalından yayınlanır. Kullanıcı Türkçe konuşur, tekni
 | `reader.js` | E-kitap okuyucu (PDF/Word/TXT/EPUB), vurgular, "Alıntılarıma aktar" |
 | `cards.js`, `export.js` | Alıntı/düşünce kartları; PDF/Word/Excel dışa aktarma, kaynak satırı |
 | `articles.js`, `blog.js`, `notes.js`, `thoughts.js`, `journal.js`, `reports.js` | Bölümler |
-| `lock.js` | PIN, kurtarma kodu, bölüm kilitleri (`isOpen(section)`) |
+| `lock.js` | PIN, kurtarma kodu, bölüm kilitleri (`isOpen(section)`), `onLock` kancaları, `markOpen()` |
+| `crypto.js` | Web Crypto: AES-GCM 256, PBKDF2-SHA-256 600.000 tur. Rastgele ana anahtar (MK) hem parolayla hem kurtarma koduyla sarılır (`setupCrypt`, `unlockMk`, `rewrapPassword`, `rewrapCode`); şifreli yedek (`encryptBackup`). Ek kütüphane yok |
+| `secure.js` | Ayarlar → 🔐 Şifreleme; kurtarma kodu gösterimi; şifreli yedek akışları; 🗄️ kasa aç/kapat, kasa kilit ekranı (`renderVaultLock`), `prepareRestore` |
+| `extras.js` | 3.6 hafif özellikler: yazar sayfası, bugünün alıntısı, kitap ayrıntıları (raf, seri, ödünç, öneren, fiyat), değerlendirme formu, bitirme hedefi, okuma hedefi + seri, kâğıt kitap zamanlayıcısı, yazı boyutu |
+| `more.js` | 3.6: koleksiyonlar, kelime defteri, ezber kartları (Leitner, 5 kutu), etiket haritası (SVG), alıntı kartı resmi (canvas), alıntıya sayfa fotoğrafı, yıl karnesi, alıntı ⋯ menüsü |
 | `scanner.js` | Tam ekran barkod okuyucu, ISBN hafızası, arama siteleri |
 | `guide.js` | Uygulama içi kullanım kılavuzu: **arayüz değiştiyse burayı da güncelle** |
 | `ui.js`, `styles.css` | Ortak yardımcılar; stiller (yeni stiller dosyanın sonuna `/* ---------- X.Y: … ---------- */` başlığıyla eklenir) |
@@ -60,7 +64,15 @@ toplu değiştirme bunları `3.31.174` yapmıştı. Betik yalnızca tam eşleşe
 ## Veri değişiklikleri
 
 - Silme = mezar taşı (`deleted: true`, `updatedAt`). Yedek birleştirme `updatedAt`e göre yapılır; kaydı gerçekten silme.
-- Yeni depo gerekiyorsa `STORES`a ekle ve `DB_VERSION`ı artır.
+- Yeni depo gerekiyorsa `STORES`a ekle ve `DB_VERSION`ı artır (3.6: 7; `collections`, `words`).
+- **Fotoğraflar** (günlük, alıntı sayfa fotoğrafı) `files` deposunda (`kind: 'photo' | 'qphoto'`) durur, kayıtta yalnızca `fileId`;
+  ekranda `hydratePhotos()` ile yüklenir. 3.6 öncesi satır içi (dataURL) fotoğrafları `migratePhotos()` açılıştan 1,5 sn sonra taşır
+  (100 fotoğrafla açılış 220 ms → 3 ms). Bu fotoğraflar yedeğe **her zaman** girer; e-kitap dosyaları yalnızca seçenekle.
+- **Kasa** (`DB.vault`): açıksa `moments`, `thoughts` ve `nb-private` notları diskte `{id, createdAt, updatedAt, vbox}`;
+  fotoğraflar `ebox`. Kilitliyken düz metin `S`'te yoktur; bu bölümlere yazan kod kasa açıkken çalışmalı (`putMany` kilitliyken hata verir).
+  Kasa kilitliyken sahipsiz dosya temizliği yapma (yazılar görünmez → hepsi sahipsiz sanılır).
+- **Yedekten gelen kimlikler** `SAFE_ID` (`[A-Za-z0-9._:@-]`) ile doğrulanır: kimlikler HTML özniteliklerine yazıldığı için
+  bozuk kimlik HTML enjeksiyonuna yol açar (3.6 testinde bulundu). Yeni bir başvuru alanı (`xxxId`) eklersen `REF_KEYS`e ekle.
 - Mevcut kullanıcıların verisini/ayarını değiştiren her şey **tek seferlik göç** olarak yazılır: `app.js`
   açılışında `if (!st0.<bayrak>) { …; DB.setSettings({ <bayrak>: true }) }`. Örnek: `nav32` alt menüye Blog'u ekledi.
   `db.js` `DEFAULTS` yalnızca yeni kurulumları etkiler; eski kurulumlar için göç şart.

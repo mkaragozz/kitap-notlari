@@ -6,7 +6,8 @@ const BASE = process.env.BASE || 'http://localhost:8765/';
 const ROUTES = ['', '#/library', '#/wish', '#/favorites', '#/private', '#/ebooks', '#/ebooks/private', '#/articles',
   '#/blog', '#/notes', '#/shopping', '#/thoughts', '#/journal', '#/search?q=a', '#/reread', '#/tags', '#/reports',
   '#/books/reading', '#/books/toread', '#/books/read', '#/new-book', '#/new-article', '#/new-post', '#/more',
-  '#/settings', '#/settings/menu', '#/settings/lock', '#/settings/backup', '#/settings/guide', '#/privacy'];
+  '#/settings', '#/settings/menu', '#/settings/lock', '#/settings/backup', '#/settings/guide', '#/privacy',
+  '#/collections', '#/words', '#/author/x', '#/settings/secure', '#/settings/display', '#/settings/goals'];
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 2, serviceWorkers: 'block' });

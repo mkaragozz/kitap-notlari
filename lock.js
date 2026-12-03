@@ -2,8 +2,8 @@
 // Tek PIN ve tek kurtarma kodu vardır; kilit bir kez açılınca tüm kilitli bölümler açılır.
 // PIN cihazda açık metin olarak değil, tuzlanmış SHA-256 özeti olarak saklanır.
 // Not: Bu bir "meraklı gözlere karşı" kilittir; veriler cihazda şifrelenmiş değildir.
-import * as DB from './db.js?v=3.5.7';
-import { $, $$, esc, toast, openSheet, closeSheet, rerender } from './ui.js?v=3.5.7';
+import * as DB from './db.js?v=3.6.0';
+import { $, $$, esc, toast, openSheet, closeSheet, rerender } from './ui.js?v=3.6.0';
 
 const idleMs = () => (parseInt(DB.getSettings().lockMinutes, 10) || 5) * 60 * 1000;
 let unlocked = false;
@@ -21,14 +21,19 @@ export function isOpen(section) {
   checkIdle();
   return unlocked;
 }
-export function lock() { unlocked = false; }
+/** Kilit kapanınca çağrılacaklar (ör. şifreli kasayı da kilitle) */
+export const onLock = [];
+const fireLock = () => onLock.forEach((f) => { try { f(); } catch (e) { /* yok say */ } });
+export function lock() { unlocked = false; fireLock(); }
+/** Kasa parolasıyla açıldıysa PIN ayrıca sorulmasın */
+export function markOpen() { unlocked = true; lastActive = Date.now(); }
 export function setSectionLocked(section, on) {
   const cur = new Set(DB.getSettings().locks || []);
   if (on) cur.add(section); else cur.delete(section);
   DB.setSettings({ locks: [...cur] });
 }
 
-function checkIdle() { if (unlocked && Date.now() - lastActive > idleMs()) unlocked = false; }
+function checkIdle() { if (unlocked && Date.now() - lastActive > idleMs()) { unlocked = false; fireLock(); } }
 ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) => window.addEventListener(ev, () => { checkIdle(); lastActive = Date.now(); }, { passive: true, capture: true }));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { const was = unlocked; checkIdle(); if (was && !unlocked) rerender(); } });
 setInterval(() => { const was = unlocked; checkIdle(); if (was && !unlocked) rerender(); }, 30000);

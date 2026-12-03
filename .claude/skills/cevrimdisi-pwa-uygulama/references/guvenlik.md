@@ -73,6 +73,9 @@ function clean(html) {
 - Resim adresi → `safeSrc()`: yalnızca `data:image/…;base64,`, `blob:`, `https://`; kaçışlanmış döner, değilse ''.
 - Bağlantı adresi: `https:`/`mailto:` dışındakileri düşür; `target="_blank"` ise `rel="noopener"`.
 - Sayısal değerler (`Math.round`, `.length`) güvenlidir; şablon içinde şablonlar varsa en içteki ifadeye bak.
+- **Kimlikler de veridir:** `data-id="${x.id}"` yedekten gelen bir kimlikle `"><img …>` olabilir. Ya her yerde `esc()`
+  kullan ya da içe aktarmada kimlik biçimini doğrula (Kitap & Notlarım 3.6: `SAFE_ID = /^[A-Za-z0-9._:@-]{1,200}$/`, başvuru
+  alanları `bookId`, `nbId`… dahil). Zararlı içerik testinde kimlik alanlarını da kirlet.
 
 ## 6. Dosya okuyucular
 
@@ -102,9 +105,24 @@ function clean(html) {
 - 4 haneli PIN kaba kuvvete dayanıklı değildir ve veri şifrelenmez: bunu kullanıcıya ve gizlilik politikasına yaz.
 - Kurtarma kodu uygulamanın içinde (özellikle kilitli bir defterde) saklanmamalı.
 
+## 8b. Gerçek şifreleme (isteğe bağlı) — Kitap & Notlarım 3.6
+
+- Yalnızca tarayıcının **Web Crypto** API'si (ek kütüphane yok): AES-GCM 256 (her şifrelemede yeni 12 baytlık rastgele IV),
+  anahtar türetme PBKDF2-SHA-256 **600.000 tur** + 16 bayt rastgele tuz. (Kaynak: OWASP Password Storage Cheat Sheet —
+  `OWASP/CheatSheetSeries/cheatsheets/Password_Storage_Cheat_Sheet.md`: "PBKDF2-HMAC-SHA256: 600,000 iterations"; 03.12.2026'da
+  doğrulandı. Yeni projede güncel değeri kaynaktan tekrar kontrol et.)
+- Rastgele 256 bit **ana anahtar (MK)** verileri şifreler; MK iki kez sarılır: parolayla ve **kurtarma koduyla** (20 karakter,
+  32 harflik alfabe → 100 bit). Parola unutulunca kodla açılır ve hemen yeni parola istenir. Parola değişince veriler yeniden
+  şifrelenmez, yalnızca MK yeniden sarılır. Parola da kod da saklanmaz; **ikisi birden kaybolursa veri açılamaz** — her ekranda söyle.
+- Kod gösterimi kapatılamayan bir pencerede, "yazdım" işaretlenmeden kapanmaz; kodu uygulama içine kaydetmemesi söylenir.
+- "Kasa" açıkken hassas kayıtlar diskte `{ id, updatedAt, vbox }`; birleştirme için yalnızca kimlik ve tarih açık kalır.
+  Kilitliyken düz metin bellekte tutulmaz; bölümden çıkınca / arka planda kilit süresi aşılınca bellekten atılır.
+- Test et: diskte (IndexedDB ham kayıtları) ve yedek dosyasında düz metin araması, yanlış parola, değiştirilmiş şifreli veri
+  (AES-GCM doğrulaması reddetmeli), kurtarma koduyla başka cihazda açma, kasa kapatınca geri düz metin.
+
 ## 9. Yedek dosyası
 
-- Şifresizdir: kullanıcıyı uyar ("güvenli bir yerde saklayın").
+- Varsayılan şifresizdir: kullanıcıyı uyar ("güvenli bir yerde saklayın"); şifreleme parolası varsa şifreli yedeği öner (8b).
 - İçe aktarmada uygulama kimliğini kontrol et, `id`siz kaydı atla, `updatedAt`e göre birleştir; içeriği güvenilmeyen
   veri say (Bölüm 4–5).
 

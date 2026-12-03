@@ -23,7 +23,7 @@
   <div class="card">
     <h1>📚 Kitap &amp; Notlarım: Gizlilik Politikası</h1>
     <div id="policy">
-    <p class="muted">Yürürlük tarihi: 23 Kasım 2026 · Son güncelleme: 28 Kasım 2026 (sürüm 3.5.4)</p>
+    <p class="muted">Yürürlük tarihi: 23 Kasım 2026 · Son güncelleme: 3 Aralık 2026 (sürüm 3.6.0)</p>
 
     <div class="box"><b>Kısaca:</b> Kitap &amp; Notlarım'a yazdığınız her şey <b>yalnızca sizin cihazınızda</b> saklanır.
       Uygulamanın bir sunucusu, kullanıcı hesabı, reklamı, analiz ya da takip aracı yoktur. Geliştirici dahil hiç kimse
@@ -75,17 +75,22 @@
     <h3>6. Kamera ve fotoğraflar</h3>
     <ul>
       <li>Kamera <b>yalnızca</b> barkod okuturken ve günlüğe fotoğraf çekerken, sizin izninizle açılır. Barkod okuma görüntüsü cihazda işlenir; kaydedilmez ve gönderilmez.</li>
-      <li>Günlüğe eklediğiniz fotoğraflar küçültülerek yalnızca cihazınızda saklanır.</li>
+      <li>Günlüğe ve alıntılara (sayfa fotoğrafı) eklediğiniz fotoğraflar küçültülerek yalnızca cihazınızda saklanır.</li>
       <li>Kamera iznini istediğiniz zaman tarayıcı ya da telefon ayarlarından geri alabilirsiniz.</li>
     </ul>
 
     <h3>7. PIN kilidi</h3>
     <p>PIN ve kurtarma kodu cihazda <b>açık metin olarak değil</b>, tuzlanmış tek yönlü özet (SHA-256) olarak saklanır; geri çevrilemez.
-      PIN kilidi, cihazınızı eline alan birinin seçtiğiniz bölümleri açmasını engellemek içindir. Veriler cihazda ayrıca şifrelenmez.
+      PIN kilidi, cihazınızı eline alan birinin seçtiğiniz bölümleri açmasını engellemek içindir; tek başına verileri şifrelemez.
       PIN ve kurtarma kodu yedek dosyasına girmez.</p>
+    <h4>Şifreleme parolası ve kasa (isteğe bağlı)</h4>
+    <p>Ayarlar → 🔐 Şifreleme'den bir parola belirlerseniz yedeklerinizi ve isterseniz <b>Günlük, Düşünceler ve Özel Notlar</b>'ı (kasa) cihazda şifreleyebilirsiniz.
+      Şifreleme tarayıcının kendi Web Crypto altyapısıyla yapılır (AES-GCM 256 bit; anahtar parola ya da kurtarma kodundan PBKDF2-SHA-256, 600.000 tur ile türetilir).
+      Parola ve kurtarma kodu hiçbir yerde saklanmaz ve hiçbir yere gönderilmez; yalnızca şifreli anahtar bilgisi cihazda (ve şifreli yedekte) durur.
+      <b>Parolanızı ve kurtarma kodunuzu birlikte kaybederseniz şifreli veriler kimse tarafından açılamaz.</b></p>
 
     <h3>8. Yedekler ve dışa aktarılan dosyalar</h3>
-    <p>“Yedek al” ile oluşturulan dosya ve PDF/Word/Excel çıktıları, tüm içeriğinizi (günlük, özel notlar ve fotoğraflar dahil) içerebilir.
+    <p>“Yedek al” ile oluşturulan dosya ve PDF/Word/Excel çıktıları, tüm içeriğinizi (günlük, özel notlar ve fotoğraflar dahil) içerebilir. Şifreleme parolası belirlediyseniz yedeği <b>şifreli</b> alabilirsiniz; kasa açıksa bu bölümler yedekte her zaman şifreli kalır. Alıntı kartı resimleri ve PDF çıktıları şifresizdir.
       E-kitap dosyaları ancak “E-kitap ve makale dosyalarını da yedekle” seçeneği işaretliyse yedeğe girer. Bu dosyaları nereye kaydedeceğinize ve kiminle paylaşacağınıza <b>siz karar verirsiniz</b>. Gönderdiğiniz yerin (Drive, WhatsApp, e-posta vb.)
       kendi gizlilik koşulları geçerlidir. Yedek dosyalarını güvendiğiniz yerlerde saklayın.</p>
 
