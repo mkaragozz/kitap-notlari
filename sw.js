@@ -4,7 +4,7 @@
 // SÜRÜM DEĞİŞTİRİRKEN: aşağıdaki V değerini ve tüm dosyalardaki "?v=..." eklerini birlikte değiştirin
 // (index.html, *.js içindeki import satırları). Sürüm eki her dosyaya yeni bir adres verir; böylece
 // GitHub'ın önbelleği eski dosyayı veremez ve eski/yeni dosyalar karışmaz.
-const V = '3.5.6';
+const V = '3.5.7';
 const VERSION = 'kn-v' + V;
 const MODS = ['app', 'ui', 'db', 'cards', 'lock', 'scanner', 'thoughts', 'journal', 'export', 'notes', 'guide', 'lists', 'reader', 'articles', 'blog', 'reports'].map((m) => `${m}.js?v=${V}`);
 const SHELL = ['./', 'index.html', `styles.css?v=${V}`, ...MODS, 'lib/html5-qrcode.min.js?v=2.3.8', 'lib/pdf.min.js?v=4.10.38', 'lib/pdf.worker.min.js?v=4.10.38', 'lib/mammoth.browser.min.js?v=1.13.0', 'lib/jszip.min.js?v=3.10.1',
@@ -27,6 +27,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   // Aynı sitedeki ayrı uygulama (Vadeli Tarayıcı, /vadeli/): kendi service worker'ı yönetir, burada hiç karışma.
   if (url.origin === location.origin && url.pathname.includes('/vadeli/')) return;
+  // Uygulamadan bağımsız deneme sayfası (sayfadan yazı okuma): uygulama önbelleğine girmez, uygulama sayfası yerine gösterilmez
+  if (url.origin === location.origin && url.pathname.includes('/ocr-deneme/')) return;
   // Uygulama dosyaları: bu sürümün önbelleğinden (hızlı ve internetsiz açılır).
   // Güncelleme: uygulama dosyaları değiştiğinde yukarıdaki VERSION değeri de değiştirilmelidir;
   // tarayıcı yeni sw.js'i görünce bütün dosyaları birlikte yeniden indirir.
