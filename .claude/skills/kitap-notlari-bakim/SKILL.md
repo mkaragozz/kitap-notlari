@@ -103,6 +103,11 @@ toplu değiştirme bunları `3.31.174` yapmıştı. Betik yalnızca tam eşleşe
 - **Sesli okuma (3.5.1–3.5.3, 3.5.4'te tamamen kaldırıldı):** Telefonun sesi tek ve "robot gibi", "yanlış okuyor";
   indirilebilir sinir ağı sesleri (Piper/MMS) telefonda 23/77 sn gecikti. Kullanıcı "ses özelliği koymadan önceki
   versiyona dön" dedi. Kullanıcı açıkça istemedikçe yeniden önerme.
+- **Fotoğraftan yazı okuma (OCR) — 3.5.7'de yalnızca ayrı deneme sayfası olarak denendi, kaldırıldı:** Tesseract.js +
+  Türkçe veri (~6 MB). Kullanıcının telefonunda çerçeveli paragraf 3,9 sn'de okundu ama ~55 kelimede 4–5 hata çıktı;
+  tam sayfa 23 sn sürdü ve tamamen bozuktu. Kullanıcı "yine de baştan okuyup düzeltmek gerekiyor" deyip kaldırttı.
+  Alternatif: Google Lens ile kopyalayıp alıntı kutusuna yapıştırmak (uygulama değişikliği gerekmez). İstemedikçe önerme.
+  (`sw.js` içindeki `/ocr-deneme/` atlama satırı zararsızdır; sonraki sürüm yükseltmesinde kaldırılabilir.)
 - **Yapay zekâ özellikleri (2.0'da kaldırıldı):** API anahtarı/ücret istemiyor.
 
 ## Sık sorulanlar
