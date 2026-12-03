@@ -23,8 +23,13 @@ findings = []  # (önem, dosya:satır, açıklama)
 def add(sev, where, msg):
     findings.append((sev, where, msg))
 
-src_files = [p for p in root.rglob('*') if p.suffix in ('.js', '.html', '.mjs')
-             and LIB not in p.relative_to(root).parts and '.claude' not in p.parts and 'node_modules' not in p.parts]
+# Küçültülmüş üçüncü taraf kütüphaneler (*.min.js, *.wasm.js) sezgisel taramada çok yanlış alarm verir; onlar
+# bağımlılık denetimiyle (npm audit) denetlenir. Atlananlar raporda listelenir.
+VENDORED = re.compile(r'\.min\.js$|\.wasm\.js$|^tesseract-core')
+all_src = [p for p in root.rglob('*') if p.suffix in ('.js', '.html', '.mjs')
+           and LIB not in p.relative_to(root).parts and '.claude' not in p.parts and 'node_modules' not in p.parts]
+skipped = [p for p in all_src if VENDORED.search(p.name)]
+src_files = [p for p in all_src if p not in skipped]
 
 # Güvenli sayılan yardımcılar: metni HTML'e kaçışlayan ya da sabit HTML üreten fonksiyonlar.
 SAFE_CALL = re.compile(r'^\s*(esc|safeSrc|cleanHtml|sanitize\w*|highlight|escapeHtml|encodeURIComponent|words|fmt\w*|String\(Number|Number|Math\.|parseInt|\w+\.length|\w+Html\(|\w+Card\(|\w+Badge\()')
@@ -117,5 +122,7 @@ findings.sort(key=lambda x: (order[x[0]], x[1]))
 for sev, w, msg in findings:
     print(f'[{sev}] {w} — {msg}')
 cnt = {k: sum(1 for f in findings if f[0] == k) for k in order}
+if skipped:
+    print(f'\n(Küçültülmüş kütüphane dosyaları taranmadı, bağımlılık denetimiyle denetleyin: {", ".join(str(p.relative_to(root)) for p in skipped)})')
 print(f'\nÖzet: YÜKSEK {cnt["YÜKSEK"]} · ORTA {cnt["ORTA"]} · BİLGİ {cnt["BİLGİ"]}  (sezgisel tarama; her bulguyu koda bakarak doğrula)')
 sys.exit(1 if cnt['YÜKSEK'] else 0)
