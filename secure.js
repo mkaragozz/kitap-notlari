@@ -15,7 +15,7 @@ function showCode(code, title = '🔑 Kurtarma kodunuz') {
       body: `<p>Parolanızı unutursanız şifreli yedeklerinizi ve bölümlerinizi <b>yalnızca bu kodla</b> açabilirsiniz.</p>
         <div class="rec-code big">${esc(code)}</div>
         <div class="row-actions"><button type="button" class="btn sm" data-x="copy">📋 Kopyala</button></div>
-        <div class="banner sun small">⚠️ Kodu kâğıda yazın ya da güvendiğiniz bir yere kaydedin. <b>Uygulamanın içine (ör. Özel Notlar'a) kaydetmeyin</b>: parolayı unutursanız oraya da ulaşamazsınız. Parola ve kod ikisi birden kaybolursa şifreli veriler açılamaz.</div>
+        <div class="banner sun small txt">⚠️ Kodu kâğıda yazın ya da güvendiğiniz bir yere kaydedin. <b>Uygulamanın içine (ör. Özel Notlar'a) kaydetmeyin</b>: parolayı unutursanız oraya da ulaşamazsınız. Parola ve kod ikisi birden kaybolursa şifreli veriler açılamaz.</div>
         <label class="check"><input type="checkbox" id="cc-ok"> Kurtarma kodunu güvenli bir yere yazdım</label>`,
       foot: `<button class="btn primary" data-x="done" disabled>Tamam</button>`,
     });
@@ -149,7 +149,7 @@ export async function prepareRestore(data) {
 function vaultOnFlow() {
   const s = openSheet({
     title: '🗄️ Kasayı aç',
-    body: `<div class="banner sun small">⚠️ <b>Önemli:</b> Kasa açıldıktan sonra Günlük, Düşünceler ve Özel Notlar <b>yalnızca</b> şifreleme parolanızla ya da kurtarma kodunuzla açılır. <b>İkisini birden kaybederseniz bu yazılar hiçbir şekilde kurtarılamaz</b> (biz de kurtaramayız).</div>
+    body: `<div class="banner sun small txt">⚠️ <b>Önemli:</b> Kasa açıldıktan sonra Günlük, Düşünceler ve Özel Notlar <b>yalnızca</b> şifreleme parolanızla ya da kurtarma kodunuzla açılır. <b>İkisini birden kaybederseniz bu yazılar hiçbir şekilde kurtarılamaz</b> (biz de kurtaramayız).</div>
       <ul class="small"><li>Yedekleriniz bu bölümleri şifreli taşır; başka cihaza yüklerken aynı parola gerekir.</li><li>Kasa açıkken bu bölümler aramada yalnızca kasa çözülmüşken görünür.</li><li>İstediğiniz zaman Ayarlar'dan kapatabilirsiniz.</li></ul>
       <label class="check"><input type="checkbox" id="vo-ok"> Anladım; kurtarma kodum güvenli bir yerde yazılı</label>`,
     foot: `<button class="btn" data-act="close-sheet">Vazgeç</button><button class="btn primary" data-x="ok" disabled>Devam</button>`,
@@ -193,7 +193,7 @@ export function askBackupMode() {
       title: '📤 Yedek al',
       body: m ? `<label class="check"><input type="checkbox" id="bk-enc" checked> 🔐 <b>Şifreli yedek</b> (önerilir)</label>
           <p class="hint">Şifreli yedek, parolanız ya da kurtarma kodunuz olmadan açılamaz; günlüğünüz ve özel notlarınız dosyada okunamaz.</p>`
-        : `<div class="banner sun small">Yedek dosyası <b>şifresiz</b> olacak: günlüğünüz ve özel notlarınız dosyada okunabilir. Şifrelemek için <a href="#/settings/secure" data-x="go">Ayarlar → 🔐 Şifreleme</a>'den parola belirleyin.</div>`,
+        : `<div class="banner sun small txt">Yedek dosyası <b>şifresiz</b> olacak: günlüğünüz ve özel notlarınız dosyada okunabilir. Şifrelemek için <a href="#/settings/secure" data-x="go">Ayarlar → 🔐 Şifreleme</a>'den parola belirleyin.</div>`,
       foot: `<button class="btn" data-x="no">Vazgeç</button><button class="btn primary" data-x="ok">📤 Yedek al</button>`,
       onClose: () => { if (!done) resolve(null); },
     });

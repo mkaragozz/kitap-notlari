@@ -862,3 +862,4 @@ mark.hl.flash, .flash { animation: flash 1.8s; }
 .s-filter { margin: 0 0 10px; }
 .s-filter summary { cursor: pointer; font-weight: 800; font-size: 14px; color: var(--muted); padding: 4px 2px 8px; }
 .vl-in { width: 100%; max-width: 320px; border: 2px solid var(--line); border-radius: 12px; padding: 12px; font: inherit; font-size: 17px; background: var(--card); color: var(--ink); margin: 10px 0 4px; text-align: center; }
+.banner.txt { display: block; line-height: 1.45; }

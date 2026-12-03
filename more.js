@@ -36,7 +36,7 @@ export function renderCollection(id) {
   let h = `<div class="topbar">${back}<h1></h1><button class="btn sm" data-act="coll-edit" data-id="${c.id}">✏️</button></div>
     <h2 style="margin:4px 0">🗂️ ${esc(c.name)}</h2>${c.desc ? `<p class="muted">${esc(c.desc)}</p>` : ''}
     <div class="row-actions"><button class="btn sm" data-act="coll-pdf" data-id="${c.id}">🖨️ PDF / Yazdır</button></div>`;
-  if (locked) h += `<div class="banner sun small">🔒 ${locked} öğe kilitli bölümde; görmek için ilgili bölümün kilidini açın.</div>`;
+  if (locked) h += `<div class="banner sun small txt">🔒 ${locked} öğe kilitli bölümde; görmek için ilgili bölümün kilidini açın.</div>`;
   if (!items.length) h += `<p class="muted">Bu koleksiyon boş. Alıntıların <b>⋯</b> menüsünden “Koleksiyona ekle”yi seçin.</p>`;
   items.forEach((it, i) => {
     if (isLocked(it)) return;
