@@ -3,10 +3,10 @@
 // okunduğu; okuma hızı (sayfa/gün); dönem dönem bitirilen sayısı; okuyucuda geçen süre; Pareto (80/20) grafikleri.
 // Ayrıca Günlük, Düşüncelerim ve Blog: yazı sayıları, yazılan günler, ruh hâli dağılımı, yazma etkinliği.
 // Grafikler tek eksenli SVG; her çubuğun üzerine gelince/dokununca değeri görünür; altında tablo görünümü.
-import * as DB from './db.js?v=3.5.7';
-import * as EX from './export.js?v=3.5.7';
-import * as Lock from './lock.js?v=3.5.7';
-import { $, esc, view, rerender, today, fmtDate, localDate, parseDate, MONTHS } from './ui.js?v=3.5.7';
+import * as DB from './db.js?v=3.6.0';
+import * as EX from './export.js?v=3.6.0';
+import * as Lock from './lock.js?v=3.6.0';
+import { $, esc, view, rerender, today, fmtDate, localDate, parseDate, MONTHS } from './ui.js?v=3.6.0';
 
 const state = { preset: 'month', from: '', to: '' };
 const DAY = 864e5;
@@ -226,7 +226,9 @@ export function renderReports() {
   view.innerHTML = `<div class="topbar"><button class="back mob-only" data-act="back" aria-label="Geri">‹</button><h1>📊 Raporlar</h1>${Lock.enabled() && Lock.isLockedSection('reports') ? '<button class="btn sm ghost" data-act="lock-now" title="Kilitle">🔒</button>' : ''}<button class="btn sm teal" data-act="report-pdf">🖨️ PDF</button></div>
     <div class="pill-row">${presets.map(([k, l]) => `<button class="pill ${state.preset === k ? 'on' : ''}" data-act="report-preset" data-p="${k}">${l}</button>`).join('')}</div>
     ${state.preset === 'custom' ? `<div class="rp-dates"><label>Başlangıç<input type="date" id="rp-from" value="${f}" max="${today()}"></label><label>Bitiş<input type="date" id="rp-to" value="${t}" max="${today()}"></label></div>` : ''}
-    ${reportHtml()}`;
+    ${reportHtml()}
+    <div class="card mt"><b>🎉 Yıl karnesi</b><p class="hint">Bitirdiğiniz kitaplar, okuma süreniz, en uzun seriniz ve yılın alıntıları tek sayfada (PDF / Yazdır).</p>
+      <div class="row-actions">${[0, 1].map((k) => { const y = String(new Date().getFullYear() - k); return `<button class="btn" data-act="year-card" data-y="${y}" style="flex:1">${y}</button>`; }).join('')}</div></div>`;
   const a = $('#rp-from'), b = $('#rp-to');
   if (a) { const upd = () => { state.from = a.value; state.to = b.value; if (state.from && state.to && state.from <= state.to) rerender(); }; a.onchange = upd; b.onchange = upd; }
 }

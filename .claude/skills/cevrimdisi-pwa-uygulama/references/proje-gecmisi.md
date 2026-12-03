@@ -20,6 +20,7 @@ Amaç: aynı hataları tekrar yapmamak; benzer bir uygulamada hangi sırayla ile
 | 28.11.2026 | 3.5.2 | İndirilebilir Piper (erkek) ve MMS Türkçe sesleri, duraklamalı okuma, yalnızca Türkçe sesler, okuyucu dışında süren okuma + küçük oynatıcı, tahmini kelime takibi |
 | 28.11.2026 | 3.5.4 | Sesli okuma tamamen kaldırıldı (kullanıcı: "beğenmedim, yanlış okuyor; ses öncesi sürüme dön"); ses sonrası yapılan güvenlik düzeltmeleri ve Ayarlar düzeni korundu |
 | 28.11.2026 | 3.5.3 | Piper/MMS kaldırıldı (telefonda ilk sese 23/77 sn), yalnızca telefonun sesi; CSP'den `wasm-unsafe-eval` geri alındı; indirilmiş ses önbelleği siliniyor |
+| 03.12.2026 | 3.6.0 | 27 maddelik özellik paketi: şifreleme parolası + kurtarma kodu, şifreli yedek, isteğe bağlı kasa (günlük/düşünce/özel not gerçek şifreleme), günlük fotoğrafları ayrı depoya, koleksiyonlar, kelime defteri, ezber kartları, alıntı kartı resmi, etiket haritası, yazar sayfası, okuma hedefi/seri/zamanlayıcı, ödünç/raf/seri, karanlık tema, yazı boyutu, okuyucuda arama ve tam ekran, arama süzgeci, yıl karnesi |
 | 27.11.2026 | 3.5 | Güvenlik sürümü: CSP, pdf.js önlemi, etkisiz belgede HTML temizleme, `safeSrc`, mammoth 1.13.0, docx/xlsx yerel kopya |
 
 ## Yaşanan sorunlar ve çözümleri
@@ -40,6 +41,7 @@ Amaç: aynı hataları tekrar yapmamak; benzer bir uygulamada hangi sırayla ile
 | Sinir ağı sesleri telefonda okumadı (3.5.2) | Ölçüm: CPU 4x yavaşta ilk ses 23 sn (Piper), 77 sn (MMS); yayından önce telefon koşulunda ölçülmemişti | Kaldırıldı (3.5.3); ağır özellikleri önce telefon koşulunda ölç |
 | Bozuk metin uyarısı telefonda çıkmadı (3.5.5) | Kontrol yalnızca PDF metni ilk çıkarılırken çalışıyordu; kullanıcının kitabının metni önceden çıkarılıp kaydedilmişti; test yeni yüklenen kitapla yapılmıştı | Kontrol her gösterimde, paragraf düzeyinde (3.5.6). Ders: önbelleğe/kayda alınan veriyi etkileyen değişikliği "eski kayıtla" da test et |
 | Fotoğraftan yazı okuma beklentiyi karşılamadı (deneme sayfası) | Gerçek telefonda: çerçeveli paragraf 3,9 sn, ~%10 kelime hatası; tam sayfa 23 sn ve okunamaz. Yapay görüntüyle yapılan ölçüm (%100 doğru) gerçek fotoğrafı yansıtmadı | Uygulamaya eklenmeden ayrı deneme sayfasıyla kullanıcıya denetildi, sonra kaldırıldı. Ders: ağır/belirsiz özellikleri önce ayrı deneme sayfasıyla gerçek cihazda dene |
+| Yedekten gelen bozuk kimlikle sayfaya HTML girebiliyordu (3.6 testi) | Kimlikler `data-id="${q.id}"` gibi kaçışsız yazılıyordu; CSP kodu engelledi ama işaretleme girdi | İçe aktarmada kimlik biçimi doğrulaması (`SAFE_ID`). Ders: zararlı içerik testine **kimlik alanlarını** da koy |
 | Samsung İnternet'ten yüklemede Play Koruma uyarısı | **Doğrulanmadı** (gözlem). Chrome ile yüklemede uyarı beklenmez | Chrome ile yükleme önerildi |
 
 ## Kullanıcının tercihleri (bu projede öğrenilen)

@@ -1,23 +1,26 @@
-import * as DB from './db.js?v=3.5.7';
-import * as EX from './export.js?v=3.5.7';
-import * as Lock from './lock.js?v=3.5.7';
-import * as Scan from './scanner.js?v=3.5.7';
+import * as DB from './db.js?v=3.6.0';
+import * as EX from './export.js?v=3.6.0';
+import * as Lock from './lock.js?v=3.6.0';
+import * as Scan from './scanner.js?v=3.6.0';
 import { $, $$, esc, view, nav, toast, openSheet, closeSheet, confirmDialog, modal, today, fmtDate, norm, highlight,
-  pickFiles, fileToDataUrl, copyText, starPickerHtml, bindStarPicker, longDate, fmtTime } from './ui.js?v=3.5.7';
+  pickFiles, fileToDataUrl, copyText, starPickerHtml, bindStarPicker, longDate, fmtTime, addDays } from './ui.js?v=3.6.0';
 import { pageNum, sortQuotes, allTags, quoteCard, thoughtCard, thoughtText, openRelated, starFilterHtml, applyStarFilter,
-  tagInputHtml, bindTagInput } from './cards.js?v=3.5.7';
-import { renderThoughts, renderThought, THOUGHT_ACTIONS } from './thoughts.js?v=3.5.7';
-import { renderJournal, renderJournalCal, JOURNAL_ACTIONS, getPrompt, managePrompts } from './journal.js?v=3.5.7';
-import { renderNotes, renderNotebook, renderShopping, noteCard, nbIsOpen, NOTE_ACTIONS, openNbookEditor, openShopcatEditor, moveOrder, lockKey } from './notes.js?v=3.5.7';
-import { manageNotebooks as manageThoughtNotebooks } from './thoughts.js?v=3.5.7';
-import { GUIDE } from './guide.js?v=3.5.7';
-import { renderReports, REPORT_ACTIONS } from './reports.js?v=3.5.7';
-import { LISTS, SECTION_ROUTES, PRIVATE_LOCK, privateLockOf, listHref, inList, renderListTab, bindListTab, LIST_ACTIONS, topicChips, topicPickerHtml, bindTopicPicker, openTopicEditor } from './lists.js?v=3.5.7';
-import { renderReader, leaveReader, readerRefresh, hooks as readerHooks, readMeta, fileKind, KIND_LABEL, HL_COLORS, HL_NAMES, BG_PRESETS, FONTS, readerPrefs, autoFg } from './reader.js?v=3.5.7';
-import { renderArticles, renderArticleForm, ARTICLE_ACTIONS } from './articles.js?v=3.5.7';
-import { renderBlog, renderPost, renderPostEditor, BLOG_ACTIONS, postPlain } from './blog.js?v=3.5.7';
+  tagInputHtml, bindTagInput } from './cards.js?v=3.6.0';
+import { renderThoughts, renderThought, THOUGHT_ACTIONS, openThoughtEditor } from './thoughts.js?v=3.6.0';
+import { renderJournal, renderJournalCal, JOURNAL_ACTIONS, getPrompt, managePrompts, migratePhotos, clearPhotoCache } from './journal.js?v=3.6.0';
+import { renderNotes, renderNotebook, renderShopping, noteCard, nbIsOpen, NOTE_ACTIONS, openNbookEditor, openShopcatEditor, moveOrder, lockKey } from './notes.js?v=3.6.0';
+import { manageNotebooks as manageThoughtNotebooks } from './thoughts.js?v=3.6.0';
+import { GUIDE } from './guide.js?v=3.6.0';
+import { renderReports, REPORT_ACTIONS } from './reports.js?v=3.6.0';
+import { LISTS, SECTION_ROUTES, PRIVATE_LOCK, privateLockOf, listHref, inList, renderListTab, bindListTab, LIST_ACTIONS, topicChips, topicPickerHtml, bindTopicPicker, openTopicEditor } from './lists.js?v=3.6.0';
+import { renderReader, leaveReader, readerRefresh, hooks as readerHooks, readMeta, fileKind, KIND_LABEL, HL_COLORS, HL_NAMES, BG_PRESETS, FONTS, readerPrefs, autoFg } from './reader.js?v=3.6.0';
+import { renderArticles, renderArticleForm, ARTICLE_ACTIONS } from './articles.js?v=3.6.0';
+import { renderBlog, renderPost, renderPostEditor, BLOG_ACTIONS, postPlain } from './blog.js?v=3.6.0';
+import * as XT from './extras.js?v=3.6.0';
+import * as SEC from './secure.js?v=3.6.0';
+import * as MO from './more.js?v=3.6.0';
 
-const APP_VERSION = '3.5.7';
+const APP_VERSION = '3.6.0';
 window.__knStarted = true; // index.html'deki güvenlik ağı için: modüller sorunsuz yüklendi
 const COLORS = [['#7C5CFF', '#FF5DA2'], ['#FF6B57', '#FFB020'], ['#10B8A6', '#2F9BFF'], ['#FF5DA2', '#FFB020'], ['#2F9BFF', '#7C5CFF'], ['#10B8A6', '#7CD957'], ['#FF8A3D', '#FF5D7A']];
 const TAG_COLORS = ['#7C5CFF', '#FF5DA2', '#10B8A6', '#FF6B57', '#2F9BFF', '#FFB020', '#8E5CF7', '#13A88F'];
@@ -84,6 +87,8 @@ const NAV_ITEMS = {
   articles: { e: '📄', l: 'Makaleler', full: 'Makaleler', h: '#/articles' },
   reports: { e: '📊', l: 'Raporlar', full: 'Raporlar', h: '#/reports' },
   blog: { e: '✍️', l: 'Blog', full: 'Blog', h: '#/blog' },
+  collections: { e: '🗂️', l: 'Koleksiyon', full: 'Koleksiyonlar', h: '#/collections' },
+  words: { e: '📒', l: 'Kelimeler', full: 'Kelimelerim', h: '#/words' },
 };
 function navOrder() { return (DB.getSettings().nav || []).filter((k) => NAV_ITEMS[k]); }
 function buildNav() {
@@ -117,8 +122,11 @@ function zoneOf(parts) {
   return p0;
 }
 let lastZone = null;
+const VAULT_Z = new Set(['journal', 'thoughts', 'nb:nb-private']);
 function relockOnLeave(parts) {
   const z = zoneOf(parts);
+  // Kasa: şifreli bölümden (arama/etiket hariç) çıkınca düz metni bellekten at
+  if (DB.vault.open() && DB.vault.on() && lastZone !== null && z !== lastZone && (VAULT_Z.has(lastZone) || PASS_Z.has(lastZone)) && !PASS_Z.has(z) && !VAULT_Z.has(z) && DB.getSettings().lockOnLeave !== false) DB.lockVault();
   if (lastZone !== null && z !== lastZone && DB.getSettings().lockOnLeave !== false && Lock.enabled() && Lock.isOpen()) {
     const keep = PASS_Z.has(lastZone) && (PROTECTED_Z.has(z) || z.startsWith('nb:'));
     if (!keep) Lock.lock();
@@ -132,6 +140,12 @@ function route() {
   const vis = navOrder();
   $$('.nav a').forEach((a) => a.classList.toggle('active', a.dataset.nav === key || (a.dataset.nav === 'more' && !vis.includes(key) && key !== 'home' && window.innerWidth < 900)));
   if (parts[0] !== 'read') leaveReader();
+  // Kasa kilitliyse şifreli bölümler parola ister
+  if (DB.vault.on() && !DB.vault.open()) {
+    const vz = zoneOf(parts);
+    const names = { journal: 'Günlük', thoughts: 'Düşüncelerim', 'nb:nb-private': 'Özel Notlar' };
+    if (names[vz] && !(parts[0] === 'notes' && !parts[1])) { SEC.renderVaultLock(view, names[vz]); if (path !== lastPath) { window.scrollTo(0, 0); lastPath = path; } return; }
+  }
   try {
     if (!parts.length) renderHome('all');
     else if (parts[0] === 'books') renderHome(LISTS[parts[1]] ? parts[1] : 'all');
@@ -160,6 +174,10 @@ function route() {
     else if (parts[0] === 'reread') renderReread();
     else if (parts[0] === 'tags') renderTags();
     else if (parts[0] === 'tag') renderTag(parts[1]);
+    else if (parts[0] === 'collections') MO.renderCollections();
+    else if (parts[0] === 'collection') MO.renderCollection(parts[1]);
+    else if (parts[0] === 'words') MO.renderWords();
+    else if (parts[0] === 'author') XT.renderAuthor(parts.slice(1).join('/'), quoteCard);
     else if (parts[0] === 'settings') renderSettings(parts[1] || '');
     else if (parts[0] === 'more') renderMore();
     else if (parts[0] === 'privacy') renderPrivacy();
@@ -286,7 +304,9 @@ function renderHome(tab = 'all') {
   const cntReading = all0.filter((b) => b.status === 'okunuyor').length;
   const cntToread = all0.filter((b) => (b.status || 'okunacak') === 'okunacak').length;
   const cntRead = all0.filter((b) => b.status === 'bitti').length;
+  h += XT.timerBannerHtml();
   h += `<div class="counters"><a href="#/books/reading"><b>${cntReading}</b><span>📖 Okuyorum</span></a><a href="#/books/toread"><b>${cntToread}</b><span>🕮 Okuyacağım</span></a><a href="#/books/read"><b>${cntRead}</b><span>✅ Okudum</span></a></div>`;
+  h += XT.goalHtml() + XT.dailyQuoteHtml(quoteCard);
   const onHome = bs.filter((b) => !b.hideHome);
   const groups = [
     ['reading', '📖 Okumakta olduklarım', onHome.filter((b) => b.status === 'okunuyor').sort((a, b) => (b.lastReadAt || b.updatedAt || '').localeCompare(a.lastReadAt || a.updatedAt || ''))],
@@ -322,14 +342,14 @@ function renderBook(id) {
   const qs = DB.quotesOf(id);
   const tab = bookTab[id] || 'quotes';
   const pct = b.pages && b.currentPage ? Math.min(100, Math.round((b.currentPage / b.pages) * 100)) : 0;
-  let h = `<div class="topbar"><button class="back" data-act="back" aria-label="Geri">‹</button><h1></h1><a class="btn sm" href="#/book/${id}/edit">✏️ Düzenle</a></div>
+  let h = `<div class="topbar"><button class="back" data-act="back" aria-label="Geri">‹</button><h1></h1><a class="btn sm" href="#/book/${id}/edit">✏️ Düzenle</a></div>${XT.timerBannerHtml()}
     <div class="book-head">${coverHtml(b)}<div style="min-width:0;flex:1">
       <h2>${esc(b.title)}</h2>${b.subtitle ? `<div class="sub">${esc(b.subtitle)}</div>` : ''}
-      <div class="sub"><b>${esc(b.author || '')}</b></div>
+      <div class="sub"><b>${XT.authorLinks(b.author)}</b></div>
       <div class="meta">${esc((b.kind === 'article' ? [b.journal, b.year, b.volume && 'C. ' + b.volume, b.issue && 'S. ' + b.issue] : [b.publisher, b.year, b.edition && b.edition + '. baskı']).filter(Boolean).join(' · '))}</div>
       <span class="status-pill st-${b.status || 'okunacak'}">${b.kind === 'article' ? '📄 Makale · ' : ''}${STATUS[b.status || 'okunacak']}</span>
       <div class="flag-row">${b.owned ? '<span class="chip own">🏠 Kütüphanemde</span>' : ''}${b.wish ? '<span class="chip">🛒 Alınacak</span>' : ''}${b.favorite ? '<span class="chip">💎 Seçkin</span>' : ''}${b.private ? '<span class="chip">🔒 Özel</span>' : ''}${topicChips(b)}</div>
-      <div class="row-actions" style="margin:8px 0 0">${b.status === 'none' ? `<button class="btn sm" data-act="start-reading" data-id="${b.id}">📖 Okumaya başla</button>` : ''}</div>
+      <div class="row-actions" style="margin:8px 0 0">${b.status === 'none' ? `<button class="btn sm" data-act="start-reading" data-id="${b.id}">📖 Okumaya başla</button>` : ''}${!b.fileId && b.kind !== 'article' && b.status !== 'bitti' ? (XT.timer() && XT.timer().bookId === b.id ? '<button class="btn sm teal" data-act="timer-stop">⏹ Okumayı bitir</button>' : '<button class="btn sm" data-act="timer-start" data-id="' + b.id + '">⏱️ Okumaya başla (süre tut)</button>') : ''}</div>${XT.bookBadges(b) ? `<div class="flag-row">${XT.bookBadges(b)}</div>` : ''}
       ${b.fileId ? `<a class="btn primary sm mt" href="#/read/${b.id}">📖 ${b.readPos ? 'Okumaya devam et' : 'Oku'}${b.readPos && (b.readPos.pdfPage || b.readPos.page) ? ` · s. ${b.readPos.pdfPage || b.readPos.page}` : ''}</a>` : ''}
       ${b.pages ? `<div class="progress"><i style="width:${pct}%"></i></div><div class="small muted">${b.currentPage || 0} / ${b.pages} sayfa</div>` : ''}
     </div></div>
@@ -405,8 +425,10 @@ function bookInfoTab(b) {
       <div class="seg mt" id="st-seg">${Object.entries(STATUS).map(([k, l]) => `<button class="${(b.status || 'okunacak') === k ? 'on' : ''}" data-st="${k}">${l}</button>`).join('')}</div>
       <div class="grid2 mt"><label class="field"><span>Kaldığım sayfa</span><input type="number" inputmode="numeric" id="cur-page" value="${esc(b.currentPage || '')}" min="0"></label>
       <label class="field"><span>Toplam sayfa</span><input type="number" inputmode="numeric" id="tot-page" value="${esc(b.pages || '')}" min="0"></label></div>
+      ${b.kind !== 'article' ? XT.targetHtml(b) : ''}
       <span class="small muted" style="font-weight:800">Puanım</span><div class="stars" id="stars">${[1, 2, 3, 4, 5].map((i) => `<button class="${(b.rating || 0) >= i ? 'on' : ''}" data-r="${i}" aria-label="${i} yıldız">⭐</button>`).join('')}</div>
     </div>
+    ${b.kind !== 'article' ? XT.reviewHtml(b) + (b.status === 'bitti' && !b.review ? `<button class="btn block" data-act="book-review" data-id="${b.id}">📝 Değerlendirmemi yaz</button>` : '') + XT.bookExtrasCard(b) : ''}
     <div class="card"><dl class="info-list">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       ${b.description ? `<p class="mt small"><b>Tanıtım:</b> ${esc(b.description)}</p>` : ''}
       ${b.notes ? `<p class="mt">${esc(b.notes)}</p>` : ''}</div>
@@ -436,7 +458,7 @@ function bindInfoTab(b) {
     if (b.status === 'okunuyor' && !b.startDate) b.startDate = today();
     if (b.status === 'bitti') { if (!b.endDate) b.endDate = today(); if (b.pages) b.currentPage = b.pages; }
     await DB.saveBook(b); rerender();
-    if (b.status === 'bitti') toast('Tebrikler! 🎉 Özetinizi yazabilir, notlarınızı dışa aktarabilirsiniz.', 4000);
+    if (b.status === 'bitti') { toast('Tebrikler! 🎉', 3000); if (b.kind !== 'article' && !b.review) setTimeout(() => XT.openReview(b.id), 400); }
   };
   const saveNum = async () => {
     b.currentPage = parseInt($('#cur-page').value, 10) || 0;
@@ -445,6 +467,7 @@ function bindInfoTab(b) {
     await DB.saveBook(b); rerender(); toast('Kaydedildi');
   };
   $('#cur-page').onchange = saveNum; $('#tot-page').onchange = saveNum;
+  XT.bindTarget(b);
   $('#stars').onclick = async (e) => {
     const btn = e.target.closest('[data-r]'); if (!btn) return;
     const r = parseInt(btn.dataset.r, 10);
@@ -757,34 +780,44 @@ function openExport(bookId) {
 }
 
 // ================= Arama =================
-const searchFilter = { stars: 'all' };
+const searchFilter = { stars: 'all', kind: 'all', when: 'all' };
 function renderSearch(q) {
   const terms = norm(q).split(/\s+/).filter((t) => t.length > 0);
   let h = `<div class="topbar"><h1>🔎 Ara</h1></div>
     <form class="searchbar card" id="search-form" style="padding:6px 6px 6px 14px"><input name="q" value="${esc(q)}" placeholder="Konu, fikir, cümle, yazar…" autocomplete="off" enterkeyhint="search"><button>Ara</button></form>`;
   const tOpen = Lock.isOpen('thoughts'), jOpen = Lock.isOpen('journal');
   const closedNbs = DB.nbooks().filter((n) => !nbIsOpen(n.id));
-  const shut = [!tOpen && 'Düşünceler', !jOpen && 'Günlük', ...closedNbs.map((n) => n.name)].filter(Boolean);
+  const vShut = DB.vault.on() && !DB.vault.open();
+  const shut = [...new Set([(!tOpen || vShut) && 'Düşünceler', (!jOpen || vShut) && 'Günlük', vShut && 'Özel Notlar', ...closedNbs.map((n) => n.name)])].filter(Boolean);
   const open = !shut.length;
   const lockNote = shut.length ? `<div class="banner sun small">🔒 Kilitli bölümler aramaya dahil edilmedi: ${esc(shut.join(', '))}. <button class="btn sm" data-act="unlock-search">Kilidi aç</button></div>` : '';
   if (!q) {
     h += `<div class="empty"><div class="e">💡</div><h3>Aklınıza ne geldi?</h3><p>Bir kelime, konu ya da hatırladığınız bir cümle yazın. Kitaplarda, alıntılarda, yorumlarda, etiketlerde, notlarda${open ? ', düşüncelerinizde ve günlüğünüzde' : ''} aranır.</p></div>${lockNote}`;
     view.innerHTML = h; bindSearch(); return;
   }
-  const match = (hay) => { const n = norm(hay); return terms.every((t) => n.includes(t)); };
+  const since = searchFilter.when === 'year' ? today().slice(0, 4) + '-01-01' : searchFilter.when === '30' ? addDays(today(), -30) : searchFilter.when === '365' ? addDays(today(), -365) : '';
+  const K = searchFilter.kind, want = (k) => K === 'all' || K === k;
+  const inTime = (x) => !since || ((x.at || x.createdAt || '').slice(0, 10) >= since) || ((x.updatedAt || '').slice(0, 10) >= since && x.parts);
+  const match0 = (hay) => { const n = norm(hay); return terms.every((t) => n.includes(t)); };
+  const kinds = [['all', 'Hepsi'], ['book', '📘 Kitap'], ['quote', '✍️ Alıntı'], ['note', '📝 Not'], ['thought', '💡 Düşünce'], ['journal', '📔 Günlük'], ['blog', '✍️ Blog']];
+  const whens = [['all', 'Her zaman'], ['30', 'Son 30 gün'], ['year', 'Bu yıl'], ['365', 'Son 1 yıl']];
+  h += `<details class="s-filter"${K !== 'all' || searchFilter.when !== 'all' ? ' open' : ''}><summary>⚙️ Süzgeç${K !== 'all' || searchFilter.when !== 'all' ? ' <span class="badge">açık</span>' : ''}</summary>
+    <div class="pill-row">${kinds.map(([k, l]) => `<button class="pill ${K === k ? 'on' : ''}" data-act="search-kind" data-k="${k}">${l}</button>`).join('')}</div>
+    <div class="pill-row">${whens.map(([k, l]) => `<button class="pill ${searchFilter.when === k ? 'on' : ''}" data-act="search-when" data-k="${k}">${l}</button>`).join('')}</div></details>`;
   const bs = DB.books();
-  const bookHits = bs.concat(DB.articles()).filter((b) => match([b.title, b.subtitle, b.author, b.publisher, b.translator, b.categories, b.journal, b.doi].join(' ')));
-  const pHits = Lock.isOpen('blog') ? DB.posts().filter((x) => match([x.title, postPlain(x.body), x.category, (x.tags || []).join(' ')].join(' '))) : [];
+  const match = match0;
+  const bookHits = !want('book') ? [] : bs.concat(DB.articles()).filter((b) => inTime(b)).filter((b) => match([b.title, b.subtitle, b.author, b.publisher, b.translator, b.categories, b.journal, b.doi].join(' ')));
+  const pHits = want('blog') && Lock.isOpen('blog') ? DB.posts().filter((x) => match([x.title, postPlain(x.body), x.category, (x.tags || []).join(' ')].join(' '))) : [];
   const tocHits = [];
-  bs.forEach((b) => (b.toc || []).forEach((t) => { if (match(t.title)) tocHits.push({ b, t }); }));
-  let qHits = DB.allQuotes().filter((x) => { const b = DB.getBook(x.bookId); return match([x.text, x.comment, (x.tags || []).join(' '), x.chapter, b.title, b.author].join(' ')); });
+  if (want('book') && !since) bs.forEach((b) => (b.toc || []).forEach((t) => { if (match(t.title)) tocHits.push({ b, t }); }));
+  let qHits = !want('quote') ? [] : DB.allQuotes().filter(inTime).filter((x) => { const b = DB.getBook(x.bookId); return match([x.text, x.comment, (x.tags || []).join(' '), x.chapter, b.title, b.author].join(' ')); });
   qHits = applyStarFilter(qHits, searchFilter.stars).sort((a, c) => {
     const sa = terms.filter((t) => norm(a.text).includes(t)).length, sc = terms.filter((t) => norm(c.text).includes(t)).length;
     return sc - sa || (c.stars || 0) - (a.stars || 0) || (c.updatedAt || '').localeCompare(a.updatedAt || '');
   });
-  const nHits = DB.allNotes().filter((n) => nbIsOpen(n.nbId) && match([n.title, n.text].join(' '))).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-  const tHits = tOpen ? DB.thoughts().filter((t) => match([t.title, thoughtText(t), (t.tags || []).join(' ')].join(' '))) : [];
-  const mHits = jOpen ? DB.moments().filter((m) => match(m.text)).sort((a, b) => (b.at || '').localeCompare(a.at || '')) : [];
+  const nHits = !want('note') ? [] : DB.allNotes().filter(inTime).filter((n) => nbIsOpen(n.nbId) && match([n.title, n.text].join(' '))).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  const tHits = tOpen && want('thought') ? DB.thoughts().filter(inTime).filter((t) => match([t.title, thoughtText(t), (t.tags || []).join(' ')].join(' '))) : [];
+  const mHits = jOpen && want('journal') ? DB.moments().filter(inTime).filter((m) => match(m.text)).sort((a, b) => (b.at || '').localeCompare(a.at || '')) : [];
 
   h += lockNote;
   if (!bookHits.length && !tocHits.length && !qHits.length && !tHits.length && !mHits.length && !nHits.length && !pHits.length) h += `<div class="empty"><div class="e">🤔</div><h3>Sonuç bulunamadı</h3><p>Daha kısa ya da farklı bir kelime deneyin.</p></div>`;
@@ -794,7 +827,7 @@ function renderSearch(q) {
     tocHits.slice(0, 40).forEach(({ b, t }) => { h += `<li><span><a href="#/book/${b.id}" class="q-book" data-act="open-toc" data-book="${b.id}">${esc(b.title)}</a> — ${highlight(t.title, terms)}</span><span class="pg">${t.page ? 's. ' + esc(t.page) : ''}</span></li>`; });
     h += `</ul></div>`;
   }
-  if (qHits.length || searchFilter.stars !== 'all') {
+  if (qHits.length || (searchFilter.stars !== 'all' && want('quote'))) {
     h += `<div class="section-title">✍️ Alıntılar <span class="count">${qHits.length}</span></div><div class="row-actions">${starFilterHtml(searchFilter.stars, 'search-sfilter')}</div>`;
     h += qHits.slice(0, 100).map((x) => quoteCard(x, { showBook: true, terms })).join('') || '<p class="muted">Bu filtrede alıntı yok.</p>';
   }
@@ -828,7 +861,7 @@ function renderReread() {
   ];
   const done = items.filter((q) => q.reread.done);
   const pms = DB.allPagemarks().filter((m) => m.kind === 'reread');
-  let h = `<div class="topbar"><button class="back mob-only" data-act="back" aria-label="Geri">‹</button><h1>🔖 Tekrar Oku</h1></div>`;
+  let h = `<div class="topbar"><button class="back mob-only" data-act="back" aria-label="Geri">‹</button><h1>🔖 Tekrar Oku</h1></div>` + MO.leitnerCardHtml();
   const openPm = pms.filter((m) => !m.done);
   if (openPm.length) {
     h += `<div class="section-title">📖 İşaretlenen sayfalar <span class="count">${openPm.length}</span></div>`;
@@ -862,9 +895,12 @@ function rereadCard(q) {
 }
 
 // ================= Etiketler =================
+let tagMode = 'cloud';
 function renderTags() {
   const tags = allTags();
   let h = `<div class="topbar"><button class="back mob-only" data-act="back" aria-label="Geri">‹</button><h1>🏷️ Etiketler</h1></div>`;
+  if (tags.length > 1) h += `<div class="seg" style="margin-bottom:10px"><button type="button" class="${tagMode === 'cloud' ? 'on' : ''}" data-act="tag-mode" data-m="cloud">☁️ Bulut</button><button type="button" class="${tagMode === 'map' ? 'on' : ''}" data-act="tag-mode" data-m="map">🕸️ Harita</button></div>`;
+  if (tagMode === 'map' && tags.length > 1) { view.innerHTML = h + MO.tagMapHtml(); return; }
   if (!tags.length) h += `<div class="empty"><div class="e">🏷️</div><h3>Henüz etiket yok</h3><p>Alıntılarınıza ve düşüncelerinize “özgürlük”, “liderlik”, “zaman” gibi konu etiketleri ekleyin. Aynı konunun farklı kitaplarda ve düşüncelerinizde nerelerde geçtiğini burada görürsünüz.</p></div>`;
   else {
     const max = tags[0][1];
@@ -931,6 +967,9 @@ function installCardHtml() {
 const SETTINGS_PAGES = [
   ['Kişiselleştirme', [
     ['lock', '🔒', 'Kilit', 'PIN, kilitli bölümler, kurtarma kodu'],
+    ['secure', '🔐', 'Şifreleme', 'Şifreli yedek, kasa, kurtarma kodu'],
+    ['display', '🎨', 'Görünüm', 'Yazı boyutu, karanlık tema'],
+    ['goals', '🎯', 'Okuma hedefi', 'Yıllık kitap, günlük dakika, seri'],
     ['menu', '🧭', 'Menü', 'Alt menüde görünen bölümler ve sırası'],
     ['barcode', '📷', 'Barkod ve kitap arama', 'Titreşim, ses, arama düğmeleri'],
     ['reader', '📖', 'Okuma görünümü', 'Zemin rengi, yazı tipi, boyut, sayfa çevirme'],
@@ -1029,6 +1068,16 @@ async function renderSettings(sub = '') {
       <div class="field"><span>Sayfa çevirme</span><div class="seg"><button type="button" class="${p.turn !== 'book' ? 'on' : ''}" data-setturn="slide">↔ Kaydırma</button><button type="button" class="${p.turn === 'book' ? 'on' : ''}" data-setturn="book">📖 Kitap gibi</button></div></div>
       <div class="reader-preview" id="sr-prev" style="background:${p.bg};color:${p.fg || autoFg(p.bg)};font-family:${FONTS.find((f) => f[0] === p.font) ? FONTS.find((f) => f[0] === p.font)[2] : 'serif'};font-size:${p.size}px;line-height:${p.line}">Okumak, başka hayatlara açılan bir penceredir. Bu ön izleme, seçtiğiniz ayarlarla metnin nasıl görüneceğini gösterir.</div>
       <button class="btn block mt" data-act="reader-reset">Varsayılana dön (Krem zemin, Literata)</button></div>`;
+  } else if (sub === 'secure') {
+    h += SEC.settingsHtml();
+  } else if (sub === 'goals') {
+    h += XT.goalsSettingsHtml();
+  } else if (sub === 'display') {
+    const z = s.uiZoom || 100, th = s.theme || 'auto';
+    h += `<div class="card"><b>🔠 Yazı boyutu</b><p class="hint">Okuyucu dışındaki bütün ekranlar. (Okuyucunun yazı boyutu Okuma görünümü'ndedir.)</p>
+        <div class="seg">${[[90, 'Küçük'], [100, 'Normal'], [112, 'Büyük'], [125, 'Çok büyük']].map(([v, l]) => `<button type="button" class="${z === v ? 'on' : ''}" data-zoom="${v}">${l}</button>`).join('')}</div></div>
+      <div class="card"><b>🌙 Tema</b><p class="hint">Otomatik: telefonunuz karanlık moddaysa uygulama da koyu olur.</p>
+        <div class="seg">${[['auto', 'Otomatik'], ['light', '☀️ Açık'], ['dark', '🌙 Koyu']].map(([v, l]) => `<button type="button" class="${th === v ? 'on' : ''}" data-theme="${v}">${l}</button>`).join('')}</div></div>`;
   } else if (sub === 'backup') {
     let persisted = null;
     try { persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch (e) { /* yok */ }
@@ -1056,6 +1105,11 @@ async function renderSettings(sub = '') {
 }
 
 function bindSettings(sub) {
+  if (sub === 'goals') XT.bindGoalsSettings();
+  if (sub === 'display') {
+    view.querySelectorAll('[data-zoom]').forEach((b) => { b.onclick = () => { DB.setSettings({ uiZoom: parseInt(b.dataset.zoom, 10) }); XT.applyUiZoom(); rerender(); }; });
+    view.querySelectorAll('[data-theme]').forEach((b) => { b.onclick = () => { DB.setSettings({ theme: b.dataset.theme }); applyTheme(); rerender(); }; });
+  }
   view.querySelectorAll('[data-lock]').forEach((c) => { c.onchange = () => { Lock.setSectionLocked(c.dataset.lock, c.checked); toast('Kaydedildi ✓'); }; });
   const lm = $('#lock-min'); if (lm) lm.onchange = () => { DB.setSettings({ lockMinutes: parseInt(lm.value, 10) }); toast('Kaydedildi ✓'); };
   view.querySelectorAll('[data-set]').forEach((c) => { c.onchange = () => { DB.setSettings({ [c.dataset.set]: c.checked }); toast('Kaydedildi ✓'); }; });
@@ -1114,7 +1168,9 @@ async function renderPrivacy() {
 }
 
 async function doBackup() {
-  const data = await DB.exportBackup({ withFiles: !!DB.getSettings().backupFiles });
+  const mode = await SEC.askBackupMode(); if (!mode) return;
+  let data = await DB.exportBackup({ withFiles: !!DB.getSettings().backupFiles });
+  if (mode === 'enc') { data = await SEC.encryptForBackup(data); if (!data) return; }
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const r = await EX.saveFile(blob, `kitap-notlari-yedek-${today()}.json`);
   if (r !== 'cancelled') { DB.setSettings({ lastBackup: new Date().toISOString() }); toast('Yedek alındı ✓'); rerender(); }
@@ -1123,8 +1179,11 @@ async function doRestore() {
   const [f] = await pickFiles({ accept: '.json,application/json' });
   if (!f) return;
   try {
-    const data = JSON.parse(await f.text());
+    let data = JSON.parse(await f.text());
+    if (data && data.enc) { data = await SEC.decryptForRestore(data); if (!data) return; }
+    data = await SEC.prepareRestore(data); if (!data) return;
     const st = await DB.importBackup(data);
+    await migratePhotos().catch(() => {});
     toast(`Aktarıldı ✓ ${st.added} yeni kayıt, ${st.updated} güncelleme${st.files ? `, ${st.files} dosya` : ''}`, 5000);
     rerender();
   } catch (err) { toast(err.message || 'Dosya okunamadı', 5000); }
@@ -1144,7 +1203,24 @@ const ACTIONS = {
   ...ARTICLE_ACTIONS,
   ...BLOG_ACTIONS,
   ...REPORT_ACTIONS,
+  ...SEC.SECURE_ACTIONS,
+  ...MO.MORE_ACTIONS,
   'move-book': (el, e) => { if (e) e.preventDefault(); openMoveSheet(el.dataset.id); },
+  'daily-next': () => XT.dailyNext(),
+  'tag-mode': (el) => { tagMode = el.dataset.m; rerender(); },
+  'search-kind': (el) => { searchFilter.kind = el.dataset.k; rerender(); },
+  'search-when': (el) => { searchFilter.when = el.dataset.k; rerender(); },
+  'book-extras': (el) => XT.openBookExtras(el.dataset.id),
+  'loan-out': (el) => XT.openLoan(el.dataset.id),
+  'loan-back': (el) => XT.loanBack(el.dataset.id),
+  'book-review': (el) => XT.openReview(el.dataset.id),
+  'timer-start': (el) => XT.timerStart(el.dataset.id),
+  'timer-stop': () => XT.timerStop(),
+  'quote-thought': (el) => {
+    const q = DB.getQuote(el.dataset.id); if (!q) return;
+    const open = () => openThoughtEditor(null, { quoteId: q.id, tags: q.tags || [] });
+    if (Lock.isOpen('thoughts')) open(); else Lock.unlockFlow(open);
+  },
   'pm-done': async (el) => { const m = DB.S.pagemarks.get(el.dataset.id); if (!m) return; m.done = true; m.doneAt = new Date().toISOString(); await DB.save('pagemarks', m); toast('Harika! ✅'); rerender(); },
   'topic-move': async (el) => { await moveOrder('topics', DB.topics(), el.dataset.id, parseInt(el.dataset.d, 10)); rerender(); },
   'set-topic-edit': (el) => openTopicEditor(el.dataset.id, () => rerender()),
@@ -1152,7 +1228,7 @@ const ACTIONS = {
   'reader-reset': () => { DB.setSettings({ reader: { bg: '#FBF5E6', fg: '#2B2B2B', font: 'Literata', size: 19, line: 1.6, margin: 22, turn: 'slide' } }); toast('Varsayılan okuma görünümü ✓'); rerender(); },
   'set-open': (el, e) => { e.preventDefault(); if (el.dataset.k === 'thought-nbs') manageThoughtNotebooks(); if (el.dataset.k === 'journal-prompts') managePrompts(); },
   'pin-regen': () => Lock.regenCode(),
-  'unlock-search': () => Lock.unlockFlow(() => rerender()),
+  'unlock-search': async () => { if (DB.vault.on() && !DB.vault.open()) { if (await SEC.ensureVaultOpen()) rerender(); return; } Lock.unlockFlow(() => rerender()); },
   'nav-move': (el) => {
     const cur = navOrder(); const i = cur.indexOf(el.dataset.k); const j = i + parseInt(el.dataset.d, 10);
     if (i < 0 || j < 0 || j >= cur.length) return;
@@ -1216,6 +1292,15 @@ document.addEventListener('click', (e) => {
   ACTIONS[el.dataset.act](el, e);
 });
 
+/** Tema: 'auto' telefonun ayarını izler; 'light' / 'dark' sabit */
+function applyTheme() {
+  const t = DB.getSettings().theme || 'auto';
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t;
+  const dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', dark ? '#1b1826' : '#7C5CFF');
+}
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme()); } catch (e) { /* yok say */ }
+
 // ================= Güncelleme ve başlatma =================
 // Yeni sürüm yayınlandığında servis çalışanı onu indirir ve hemen devreye alır; açık sayfa
 // kendini bir kez yeniler ve "Uygulama güncellendi" bildirimi gösterir.
@@ -1258,10 +1343,24 @@ async function start() {
     DB.setSettings({ lists31: true });
   }
   readerHooks.openQuoteEditor = openQuoteEditor;
+  readerHooks.addWord = MO.addWord;
+  DB.vaultHooks.push(clearPhotoCache);
+  Lock.onLock.push(() => { if (DB.vault.open() && DB.vault.on()) { DB.lockVault(); rerender(); } });
+  // PIN kapalı olsa bile: uygulama arka planda kilit süresinden uzun kalırsa kasayı kilitle
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    const lim = (parseInt(DB.getSettings().lockMinutes, 10) || 5) * 60000;
+    if (hiddenAt && Date.now() - hiddenAt > lim && DB.vault.open() && DB.vault.on()) { DB.lockVault(); rerender(); }
+  });
+  MO.hooksMore.quoteThought = ACTIONS['quote-thought'];
+  XT.applyUiZoom(); applyTheme();
   window.addEventListener('hashchange', route);
   buildNav();
   route();
   setupServiceWorker();
+  // 3.6: günlük fotoğraflarını ayrı depoya taşı (açılışı hızlandırır; bir kez çalışır, sonra boşa döner)
+  setTimeout(() => { migratePhotos().then((n) => { if (n && location.hash.startsWith('#/journal')) rerender(); }).catch(() => {}); }, 1500);
   let updated = false;
   try { updated = sessionStorage.getItem('kn-updated') === '1'; sessionStorage.removeItem('kn-updated'); } catch (e) { /* yok say */ }
   if (updated) toast(`✨ Uygulama güncellendi (sürüm ${APP_VERSION})`, 4000);

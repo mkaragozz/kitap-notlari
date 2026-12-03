@@ -158,6 +158,7 @@ export const GUIDE = [
       <li>Dosyayı diğer cihaza gönderin (Drive, WhatsApp, e-posta, USB).</li>
       <li>Diğer cihazda Ayarlar → 💾 Yedekleme → <b>📥 Yedeği içe aktar</b>.</li></ol>
       <p>Kayıtlar <b>birleştirilir</b>; aynı kayıt iki cihazda da değiştiyse en son düzenlenen kalır. Yedek dosyası günlüğü, fotoğrafları ve özel notları da içerir; güvendiğiniz yerlere gönderin. PIN ve uygulama ayarları yedeğe girmez, her cihazda ayrıca yapılır.</p>
+      <p><b>🔐 Şifreli yedek:</b> Ayarlar → 🔐 Şifreleme'den parola belirlediyseniz Yedek al'da “Şifreli yedek” seçilidir. Bu dosya parolanız ya da kurtarma kodunuz olmadan açılamaz; içe aktarırken uygulama sorar.</p>
       <p><b>E-kitap ve makale dosyaları</b> büyük olduğu için normalde yedeğe girmez (notlarınız, alıntılarınız ve kaldığınız sayfa girer). Dosyaları da taşımak için Ayarlar → 💾 Yedekleme'de <b>“📱 E-kitap ve makale dosyalarını da yedekle”</b>yi işaretleyin.</p>`,
   },
   {
@@ -179,12 +180,40 @@ export const GUIDE = [
       <li><b>💾 Yedekleme</b>, <b>⬇️ Dışa aktarma</b>, <b>📲 Yükle ve paylaş</b>, <b>🔐 Gizlilik</b>, <b>⚠️ Verileri sil</b>.</li></ul>`,
   },
   {
+    id: 'sifre', e: '🔐', t: 'Şifreleme, kurtarma kodu ve kasa',
+    h: `<p>Ayarlar → <b>🔐 Şifreleme</b>'den en az 8 karakterlik bir <b>şifreleme parolası</b> belirleyin. Ardından ekranda bir <b>kurtarma kodu</b> (ör. ABCD-EFGH-…) görünür: kâğıda yazın ya da güvendiğiniz bir yere kaydedin, <b>uygulamanın içine kaydetmeyin</b>.</p>
+      <ul><li><b>Şifreli yedek:</b> Yedek al'da “Şifreli yedek” seçilir; dosya parola ya da kurtarma kodu olmadan okunamaz.</li>
+      <li><b>🗄️ Kasa:</b> Açarsanız Günlük (fotoğraflar dahil), Düşünceler ve Özel Notlar telefonda şifreli saklanır ve parolayla açılır. Bölümden çıkınca ya da uygulama kilit süresinden uzun arka planda kalınca yeniden kilitlenir.</li>
+      <li><b>Parolayı unuttum:</b> Parola yerine kurtarma kodunu yazın; uygulama hemen yeni parola belirlemenizi ister.</li>
+      <li><b>Yeni kurtarma kodu:</b> Şifreleme ayarından yeni kod alabilirsiniz; eskisi geçersiz olur.</li>
+      <li>Parola ve kurtarma kodu <b>ikisi birden</b> kaybolursa şifreli veriler kimse tarafından açılamaz.</li></ul>`,
+  },
+  {
+    id: 'yeni36', e: '✨', t: 'Hedef, zamanlayıcı, koleksiyon, kelimeler ve diğer araçlar',
+    h: `<ul><li><b>🎯 Okuma hedefi:</b> Ayarlar → Okuma hedefi'nden yıllık kitap ve günlük dakika hedefi verin; ana sayfada ilerleme ve 🔥 okuma seriniz görünür.</li>
+      <li><b>⏱️ Kâğıt kitap zamanlayıcısı:</b> Kitap sayfasında “Okumaya başla (süre tut)”a basın, bitirince “⏹ Okumayı bitir” deyip kaldığınız sayfayı yazın. Süre raporlara eklenir.</li>
+      <li><b>📅 Bitirme hedefi:</b> Kitabın Bilgiler sekmesinde tarih seçin; günde kaç sayfa okumanız gerektiği hesaplanır.</li>
+      <li><b>📝 Değerlendirme:</b> Kitabı “Okudum” yapınca kısa bir değerlendirme formu açılır (ne öğrendim, kime öneririm…).</li>
+      <li><b>🗂️ Kitap ayrıntıları:</b> Raf yeri, seri/cilt, öneren kişi, fiyat ve <b>🤝 ödünç</b> takibi kitabın Bilgiler sekmesindedir.</li>
+      <li><b>✍️ Yazar sayfası:</b> Kitap sayfasında yazarın adına dokunun; o yazarın kitapları ve alıntıları listelenir.</li>
+      <li><b>💬 Bugünün alıntısı:</b> Ana sayfada her gün yıldızlı alıntılarınızdan biri çıkar; ↻ ile değiştirin.</li>
+      <li><b>⋯ Alıntı menüsü:</b> Alıntı kartı resmi (paylaşmak için), bu alıntıdan düşünce yazma, koleksiyona ekleme, sayfanın fotoğrafını ekleme ve ezber kartlarına ekleme.</li>
+      <li><b>🗂️ Koleksiyonlar:</b> Farklı kitaplardan alıntıları bir konu altında toplayın; PDF olarak yazdırın (☰ Diğer → Koleksiyonlar).</li>
+      <li><b>📒 Kelimelerim ve 🧠 ezber kartları:</b> Okurken bir kelimeyi seçip “📒 Kelime”ye basın. Tekrar Oku sayfasındaki ezber kartları bildiğinizi daha seyrek, bilmediğinizi daha sık sorar.</li>
+      <li><b>📖 Okuyucu:</b> 🔍 ile kitap içinde arayın, ⛶ ile çubukları gizleyip tam ekran okuyun.</li>
+      <li><b>🕸️ Etiket haritası:</b> Etiketler sayfasında “Harita”ya geçin; birlikte kullanılan etiketler çizgiyle bağlanır.</li>
+      <li><b>🎉 Yıl karnesi:</b> Raporlar sayfasının altında; yılın kitapları, süresi ve alıntıları tek sayfada.</li>
+      <li><b>🎨 Görünüm:</b> Ayarlar → Görünüm'den bütün uygulamanın yazı boyutunu ve 🌙 karanlık temayı seçin.</li>
+      <li><b>🔎 Arama süzgeci:</b> Arama sonuçlarının üstündeki “⚙️ Süzgeç” ile türe (kitap, alıntı, not…) ve zamana göre daraltın.</li></ul>`,
+  },
+  {
     id: 'sss', e: '❓', t: 'Sık sorulan sorular',
     h: `<p><b>Kitap barkodla bulunamıyor, kitap korsan mı?</b><br>Büyük ihtimalle hayır. Türk yayınevlerinin birçok kitabı ücretsiz kitap veritabanlarında yok. Bilgileri bir kez elle girin; aynı ISBN bir daha okutulunca kendiliğinden dolar.</p>
       <p><b>Barkod okunmuyor.</b><br>Barkodun 978 ya da 979 ile başladığından emin olun (fiyat barkodları okunmaz). Işığı artırın ya da 🔦 Fener'i açın; telefonu biraz uzaktan tutup yavaşça yaklaştırın. Olmazsa ISBN'i elle yazın.</p>
       <p><b>Notlarım başka telefona geçer mi?</b><br>Kendiliğinden geçmez. Yedek alıp diğer cihazda içe aktarın.</p>
       <p><b>PIN'i ve kurtarma kodunu unuttum.</b><br>Kilitli bölümler açılamaz. Önceden aldığınız bir yedeği PIN kurulmamış başka bir cihaza aktararak verilerinize ulaşabilirsiniz. Bu yüzden kurtarma kodunu güvenli bir yere yazın ve düzenli yedek alın.</p>
       <p><b>Uygulama boş açılıyor.</b><br>Birkaç saniye bekleyin; çıkan <b>🔄 Onar ve yeniden aç</b> düğmesine basın. Notlarınız silinmez. Uygulama bilgisi ekranındaki “Verileri temizle”ye <b>basmayın</b>; bu notlarınızı siler.</p>
-      <p><b>İnternet olmadan çalışır mı?</b><br>Evet. Yalnızca barkodla kitap bilgisi aramak ve Word/Excel'e aktarmak için internet gerekir.</p>`,
+      <p><b>İnternet olmadan çalışır mı?</b><br>Evet. Yalnızca barkodla kitap bilgisi aramak için internet gerekir.</p>
+      <p><b>Şifreleme parolamı unuttum.</b><br>Kurtarma kodunuzu yazın; uygulama yeni parola belirlemenizi ister. Parola ve kurtarma kodu ikisi birden kaybolursa şifreli yedek ve kasadaki yazılar açılamaz.</p>`,
   },
 ];

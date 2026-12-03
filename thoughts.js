@@ -1,11 +1,11 @@
 // 💡 Düşüncelerim: kitaplardan bağımsız fikirler. Defterler, ortak etiketler, yıldız,
 // her parça tarih-saatli; eski bir düşüncenin altına sonradan ekleme yapılabilir.
-import * as DB from './db.js?v=3.5.7';
-import * as EX from './export.js?v=3.5.7';
-import * as Lock from './lock.js?v=3.5.7';
+import * as DB from './db.js?v=3.6.0';
+import * as EX from './export.js?v=3.6.0';
+import * as Lock from './lock.js?v=3.6.0';
 import { $, esc, view, toast, openSheet, closeSheet, confirmDialog, rerender, go, fmtDateTime, today, norm,
-  starPickerHtml, bindStarPicker, starsBadge, STAR_LABELS } from './ui.js?v=3.5.7';
-import { thoughtCard, thoughtTitle, thoughtText, thoughtLastAt, tagInputHtml, bindTagInput, openRelated } from './cards.js?v=3.5.7';
+  starPickerHtml, bindStarPicker, starsBadge, STAR_LABELS } from './ui.js?v=3.6.0';
+import { thoughtCard, thoughtTitle, thoughtText, thoughtLastAt, tagInputHtml, bindTagInput, openRelated } from './cards.js?v=3.6.0';
 
 const state = { nb: 'all', sort: 'new', stars: 'all', q: '' };
 
@@ -101,20 +101,21 @@ function bindNotebookSelect(s) {
   return () => (sel.value === '__new' ? '' : sel.value);
 }
 
-export function openThoughtEditor(id = null) {
+export function openThoughtEditor(id = null, preset = null) {
   const t = id ? DB.getThought(id) : null;
+  const fromQ = !t && preset && preset.quoteId ? DB.getQuote(preset.quoteId) : null;
   const preNb = !t && state.nb !== 'all' && state.nb !== 'none' ? state.nb : '';
   const s = openSheet({
     title: t ? 'Düşünceyi düzenle' : '💡 Yeni düşünce',
-    body: `${t ? '' : `<p class="hint">🕒 ${esc(fmtDateTime(new Date().toISOString()))} olarak kaydedilecek.</p>`}
+    body: `${fromQ ? `<div class="src-box"><b>📎 Bu alıntıdan</b><span>“${esc((fromQ.text || fromQ.comment || '').slice(0, 220))}”</span></div>` : ''}${t ? '' : `<p class="hint">🕒 ${esc(fmtDateTime(new Date().toISOString()))} olarak kaydedilecek.</p>`}
       <label class="field"><span>Başlık (isteğe bağlı)</span><input id="t-title" value="${esc(t ? t.title : '')}" placeholder="Boş bırakırsanız ilk cümle başlık olur"></label>
       ${t ? '' : '<label class="field"><span>Düşüncem</span><textarea id="t-text" class="serif" rows="7" placeholder="Aklınıza geleni yazın…"></textarea></label>'}
       <label class="field"><span>Defter</span>${notebookSelectHtml(t ? t.notebookId : preNb)}</label>
-      <div class="field"><span>Etiketler (kitaplardaki alıntılarla ortak)</span>${tagInputHtml(t ? t.tags || [] : [])}</div>
+      <div class="field"><span>Etiketler (kitaplardaki alıntılarla ortak)</span>${tagInputHtml(t ? t.tags || [] : (preset && preset.tags) || [])}</div>
       <div class="field"><span>Önem derecesi</span>${starPickerHtml(t ? t.stars : 0)}</div>`,
     foot: `<button class="btn" data-act="close-sheet">Vazgeç</button><button class="btn primary" data-x="save">💾 Kaydet</button>`,
   });
-  const tags = bindTagInput(s, t ? t.tags || [] : []);
+  const tags = bindTagInput(s, t ? t.tags || [] : (preset && preset.tags) || []);
   const stars = bindStarPicker(s);
   const getNb = bindNotebookSelect(s);
   $('[data-x="save"]', s).onclick = async () => {
@@ -126,7 +127,7 @@ export function openThoughtEditor(id = null) {
       const text = $('#t-text', s).value.trim();
       if (!text) { toast('Düşünce boş olamaz'); return; }
       const now = new Date().toISOString();
-      const n = await DB.save('thoughts', { title, notebookId: getNb(), tags: tags.get(), stars: stars.get(), parts: [{ id: DB.uid(), text, at: now }] });
+      const n = await DB.save('thoughts', { title, notebookId: getNb(), tags: tags.get(), stars: stars.get(), parts: [{ id: DB.uid(), text, at: now }], ...(fromQ ? { quoteId: fromQ.id } : {}) });
       await closeSheet(); toast('Düşünce kaydedildi ✓'); go('#/thought/' + n.id); return;
     }
     await closeSheet(); toast('Kaydedildi ✓'); rerender();

@@ -1,9 +1,9 @@
 // Alıntı ve düşünce kartları, etiket bağlantıları, ortak liste yardımcıları.
-import * as DB from './db.js?v=3.5.7';
-import * as Lock from './lock.js?v=3.5.7';
-import { pageLabel, sourceText } from './export.js?v=3.5.7';
-import { HL_COLORS } from './reader.js?v=3.5.7';
-import { $, $$, esc, norm, highlight, fmtDate, fmtDateTime, openSheet, starsBadge } from './ui.js?v=3.5.7';
+import * as DB from './db.js?v=3.6.0';
+import * as Lock from './lock.js?v=3.6.0';
+import { pageLabel, sourceText } from './export.js?v=3.6.0';
+import { HL_COLORS } from './reader.js?v=3.6.0';
+import { $, $$, esc, norm, highlight, fmtDate, fmtDateTime, openSheet, starsBadge } from './ui.js?v=3.6.0';
 
 export function pageNum(p) { const n = parseInt(p, 10); return isNaN(n) ? null : n; }
 
@@ -51,7 +51,9 @@ export function quoteCard(q, { showBook = false, terms = null, shared = null } =
     <div class="q-actions">
       ${q.anchor && b && b.fileId ? `<a class="qa-link" href="#/read/${b.id}?q=${q.id}" title="Kitapta yerini göster">📖</a>` : ''}
       <button data-act="related" data-kind="quote" data-id="${q.id}" title="Aynı etiketi taşıyan kayıtlar">🔗 Bağlantılar</button>
+      ${q.photoId ? `<button data-act="quote-photo" data-id="${q.id}" title="Sayfa fotoğrafı">📷</button>` : ''}
       <button data-act="copy-quote" data-id="${q.id}" title="Kaynakla birlikte kopyala">📋</button>
+      <button data-act="quote-more" data-id="${q.id}" title="Kart resmi, koleksiyon, sayfa fotoğrafı, ezber kartı" aria-label="Diğer">⋯</button>
       <button data-act="edit-quote" data-id="${q.id}">✏️ Düzenle</button>
     </div></article>`;
 }
