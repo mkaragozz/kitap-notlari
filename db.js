@@ -26,7 +26,7 @@
 // Kitap işaretleri: owned (Kütüphanemde), wish (Satın alınacak), favorite (Seçkin), private (Özel),
 // status (okunuyor / okunacak / bitti = okudum), topics [konu id], toReadOrder, wishOrder, listStars.
 
-import * as C from './crypto.js?v=3.6.0';
+import * as C from './crypto.js?v=3.6.1';
 
 const DB_NAME = 'kitap-notlari';
 const DB_VERSION = 7;
@@ -411,7 +411,7 @@ const DEFAULTS = {
   lockMinutes: 5,
   lockOnLeave: true,
   // Barkod
-  scanVibrate: true, scanBeep: true, searchLinks: ['kitapyurdu', 'google'],
+  scanVibrate: true, scanBeep: true, searchLinks: ['kitapyurdu', 'dr', 'amazon', 'google'], googleBooksKey: '',
   // Alt menüde görünen bölümler ve sırası (Kitaplar ve Diğer sabit)
   nav: ['notes', 'thoughts', 'journal', 'blog', 'search'],
   // Okuyucu (Ayarlar → Okuma görünümü)

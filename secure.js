@@ -1,8 +1,8 @@
 // 🔐 Şifreleme parolası, kurtarma kodu ve şifreli yedek akışları (Ayarlar → Şifreleme, Yedekleme).
-import * as DB from './db.js?v=3.6.0';
-import * as C from './crypto.js?v=3.6.0';
-import * as Lock from './lock.js?v=3.6.0';
-import { $, esc, toast, openSheet, closeSheet, rerender, copyText } from './ui.js?v=3.6.0';
+import * as DB from './db.js?v=3.6.1';
+import * as C from './crypto.js?v=3.6.1';
+import * as Lock from './lock.js?v=3.6.1';
+import { $, esc, toast, openSheet, closeSheet, rerender, copyText } from './ui.js?v=3.6.1';
 
 export const cryptMeta = () => DB.getSettings().crypt || null;
 const saveMeta = (meta) => DB.setSettings({ crypt: meta });

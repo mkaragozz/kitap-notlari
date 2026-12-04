@@ -172,7 +172,7 @@ export const GUIDE = [
     id: 'ayar', e: '⚙️', t: 'Ayarlar',
     h: `<ul><li><b>🔒 Kilit:</b> PIN, kilitli bölümler, kilit süresi, kurtarma kodu.</li>
       <li><b>🧭 Menü:</b> Alt menüde görünecek bölümler ve sıraları.</li>
-      <li><b>📷 Barkod:</b> Titreşim, ses, kitap bulunamayınca çıkacak arama düğmeleri.</li>
+      <li><b>📷 Barkod:</b> Titreşim, ses, 🔑 Google Books anahtarı, kitap bulunamayınca çıkacak arama düğmeleri.</li>
       <li><b>📖 Okuma görünümü:</b> Okuyucunun zemin rengi, yazı tipi, boyutu, satır aralığı, kenar boşluğu, sayfa çevirme biçimi.</li>
       <li><b>🏷️ Kategoriler:</b> Kitap ve makale kategorilerini ekleme, adlandırma, sıralama, silme.</li>
       <li><b>📝 Not defterleri:</b> Defterleri ve alışveriş kategorilerini ekleme, adlandırma, sıralama, silme.</li>
@@ -207,8 +207,21 @@ export const GUIDE = [
       <li><b>🔎 Arama süzgeci:</b> Arama sonuçlarının üstündeki “⚙️ Süzgeç” ile türe (kitap, alıntı, not…) ve zamana göre daraltın.</li></ul>`,
   },
   {
+    id: 'googlekey', e: '🔑', t: 'Google Books anahtarı (kitaplar bulunamıyorsa)',
+    h: `<p>Barkod okunuyor ama kitap bilgisi gelmiyorsa sebep çoğunlukla Google'ın <b>anahtarsız ortak günlük hakkının</b> dolmasıdır.
+      Kendi ücretsiz anahtarınızla kitap bilgisi ve kapağı yine kendiliğinden dolar (günde 1.000 arama; kredi kartı gerekmez).</p>
+      <ol><li><b>console.cloud.google.com</b> adresini açın, Google hesabınızla girin (şartları kabul edin).</li>
+      <li>Üstteki proje seçicisinden <b>Yeni proje</b> → ad: <i>Kitap Notlarim</i> → <b>Oluştur</b>.</li>
+      <li>Üstteki arama kutusuna <b>Books API</b> yazın, açılan sayfada <b>Etkinleştir</b>'e basın.</li>
+      <li>Soldaki menüden <b>API'ler ve Hizmetler → Kimlik bilgileri</b> → <b>＋ Kimlik bilgisi oluştur → API anahtarı</b>. <i>AIza…</i> ile başlayan anahtar çıkar; kopyalayın.</li>
+      <li>Anahtarın yanındaki <b>Düzenle</b>: <b>Uygulama kısıtlamaları → Web siteleri</b> seçip <b>https://mkaragozz.github.io/*</b> ekleyin;
+        <b>API kısıtlamaları → Books API</b> seçin; <b>Kaydet</b>. Böylece anahtarı başkası ele geçirse bile kullanamaz.</li>
+      <li>Uygulamada <b>Diğer → Ayarlar → 📷 Barkod → 🔑 Google Books anahtarı</b> kutusuna yapıştırıp <b>Kaydet ve dene</b>'ye basın. ✅ görürseniz tamamdır.</li></ol>
+      <p>Anahtar yalnızca bu cihazda saklanır. Yeni telefona geçerken yedekle birlikte taşınır.</p>`,
+  },
+  {
     id: 'sss', e: '❓', t: 'Sık sorulan sorular',
-    h: `<p><b>Kitap barkodla bulunamıyor, kitap korsan mı?</b><br>Büyük ihtimalle hayır. Türk yayınevlerinin birçok kitabı ücretsiz kitap veritabanlarında yok. Bilgileri bir kez elle girin; aynı ISBN bir daha okutulunca kendiliğinden dolar.</p>
+    h: `<p><b>Kitap barkodla bulunamıyor, kitap korsan mı?</b><br>Büyük ihtimalle hayır. Türk yayınevlerinin birçok kitabı ücretsiz kitap veritabanlarında yok; Google'ın ortak günlük hakkı dolduysa da bulunamaz (bkz. 🔑 Google Books anahtarı). Arama düğmeleriyle D&R, Kitapyurdu ya da Amazon'da bakıp bilgileri bir kez elle girin; aynı ISBN bir daha okutulunca kendiliğinden dolar.</p>
       <p><b>Barkod okunmuyor.</b><br>Barkodun 978 ya da 979 ile başladığından emin olun (fiyat barkodları okunmaz). Işığı artırın ya da 🔦 Fener'i açın; telefonu biraz uzaktan tutup yavaşça yaklaştırın. Olmazsa ISBN'i elle yazın.</p>
       <p><b>Notlarım başka telefona geçer mi?</b><br>Kendiliğinden geçmez. Yedek alıp diğer cihazda içe aktarın.</p>
       <p><b>PIN'i ve kurtarma kodunu unuttum.</b><br>Kilitli bölümler açılamaz. Önceden aldığınız bir yedeği PIN kurulmamış başka bir cihaza aktararak verilerinize ulaşabilirsiniz. Bu yüzden kurtarma kodunu güvenli bir yere yazın ve düzenli yedek alın.</p>

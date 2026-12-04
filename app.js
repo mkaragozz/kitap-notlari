@@ -1,26 +1,26 @@
-import * as DB from './db.js?v=3.6.0';
-import * as EX from './export.js?v=3.6.0';
-import * as Lock from './lock.js?v=3.6.0';
-import * as Scan from './scanner.js?v=3.6.0';
+import * as DB from './db.js?v=3.6.1';
+import * as EX from './export.js?v=3.6.1';
+import * as Lock from './lock.js?v=3.6.1';
+import * as Scan from './scanner.js?v=3.6.1';
 import { $, $$, esc, view, nav, toast, openSheet, closeSheet, confirmDialog, modal, today, fmtDate, norm, highlight,
-  pickFiles, fileToDataUrl, copyText, starPickerHtml, bindStarPicker, longDate, fmtTime, addDays } from './ui.js?v=3.6.0';
+  pickFiles, fileToDataUrl, copyText, starPickerHtml, bindStarPicker, longDate, fmtTime, addDays } from './ui.js?v=3.6.1';
 import { pageNum, sortQuotes, allTags, quoteCard, thoughtCard, thoughtText, openRelated, starFilterHtml, applyStarFilter,
-  tagInputHtml, bindTagInput } from './cards.js?v=3.6.0';
-import { renderThoughts, renderThought, THOUGHT_ACTIONS, openThoughtEditor } from './thoughts.js?v=3.6.0';
-import { renderJournal, renderJournalCal, JOURNAL_ACTIONS, getPrompt, managePrompts, migratePhotos, clearPhotoCache } from './journal.js?v=3.6.0';
-import { renderNotes, renderNotebook, renderShopping, noteCard, nbIsOpen, NOTE_ACTIONS, openNbookEditor, openShopcatEditor, moveOrder, lockKey } from './notes.js?v=3.6.0';
-import { manageNotebooks as manageThoughtNotebooks } from './thoughts.js?v=3.6.0';
-import { GUIDE } from './guide.js?v=3.6.0';
-import { renderReports, REPORT_ACTIONS } from './reports.js?v=3.6.0';
-import { LISTS, SECTION_ROUTES, PRIVATE_LOCK, privateLockOf, listHref, inList, renderListTab, bindListTab, LIST_ACTIONS, topicChips, topicPickerHtml, bindTopicPicker, openTopicEditor } from './lists.js?v=3.6.0';
-import { renderReader, leaveReader, readerRefresh, hooks as readerHooks, readMeta, fileKind, KIND_LABEL, HL_COLORS, HL_NAMES, BG_PRESETS, FONTS, readerPrefs, autoFg } from './reader.js?v=3.6.0';
-import { renderArticles, renderArticleForm, ARTICLE_ACTIONS } from './articles.js?v=3.6.0';
-import { renderBlog, renderPost, renderPostEditor, BLOG_ACTIONS, postPlain } from './blog.js?v=3.6.0';
-import * as XT from './extras.js?v=3.6.0';
-import * as SEC from './secure.js?v=3.6.0';
-import * as MO from './more.js?v=3.6.0';
+  tagInputHtml, bindTagInput } from './cards.js?v=3.6.1';
+import { renderThoughts, renderThought, THOUGHT_ACTIONS, openThoughtEditor } from './thoughts.js?v=3.6.1';
+import { renderJournal, renderJournalCal, JOURNAL_ACTIONS, getPrompt, managePrompts, migratePhotos, clearPhotoCache } from './journal.js?v=3.6.1';
+import { renderNotes, renderNotebook, renderShopping, noteCard, nbIsOpen, NOTE_ACTIONS, openNbookEditor, openShopcatEditor, moveOrder, lockKey } from './notes.js?v=3.6.1';
+import { manageNotebooks as manageThoughtNotebooks } from './thoughts.js?v=3.6.1';
+import { GUIDE } from './guide.js?v=3.6.1';
+import { renderReports, REPORT_ACTIONS } from './reports.js?v=3.6.1';
+import { LISTS, SECTION_ROUTES, PRIVATE_LOCK, privateLockOf, listHref, inList, renderListTab, bindListTab, LIST_ACTIONS, topicChips, topicPickerHtml, bindTopicPicker, openTopicEditor } from './lists.js?v=3.6.1';
+import { renderReader, leaveReader, readerRefresh, hooks as readerHooks, readMeta, fileKind, KIND_LABEL, HL_COLORS, HL_NAMES, BG_PRESETS, FONTS, readerPrefs, autoFg } from './reader.js?v=3.6.1';
+import { renderArticles, renderArticleForm, ARTICLE_ACTIONS } from './articles.js?v=3.6.1';
+import { renderBlog, renderPost, renderPostEditor, BLOG_ACTIONS, postPlain } from './blog.js?v=3.6.1';
+import * as XT from './extras.js?v=3.6.1';
+import * as SEC from './secure.js?v=3.6.1';
+import * as MO from './more.js?v=3.6.1';
 
-const APP_VERSION = '3.6.0';
+const APP_VERSION = '3.6.1';
 window.__knStarted = true; // index.html'deki güvenlik ağı için: modüller sorunsuz yüklendi
 const COLORS = [['#7C5CFF', '#FF5DA2'], ['#FF6B57', '#FFB020'], ['#10B8A6', '#2F9BFF'], ['#FF5DA2', '#FFB020'], ['#2F9BFF', '#7C5CFF'], ['#10B8A6', '#7CD957'], ['#FF8A3D', '#FF5D7A']];
 const TAG_COLORS = ['#7C5CFF', '#FF5DA2', '#10B8A6', '#FF6B57', '#2F9BFF', '#FFB020', '#8E5CF7', '#13A88F'];
@@ -568,7 +568,11 @@ function renderBookForm(id, autoScan = false, listKey = '') {
     form.isbn.value = isbn;
     const links = Scan.searchLinksHtml(isbn);
     if (!info) {
-      msg(`Bu ISBN ile kitap bulunamadı (${esc(isbn)}). İnternette arayıp bilgileri aşağıya elle yazabilirsiniz; bir dahaki sefere bu ISBN okutulunca bilgiler kendiliğinden dolar.${dupCheck(isbn)}${links ? `<div class="row-actions" style="margin:8px 0 0">${links}</div>` : ''}`, 'sun');
+      const kota = Scan.googleKotaDoldu
+        ? (DB.getSettings().googleBooksKey ? '<br>⚠️ Google Books anahtarınız reddedildi ya da günlük hakkı doldu; Ayarlar → 📷 Barkod\'dan kontrol edin.'
+          : '<br>ℹ️ Google Books\'un ücretsiz ortak günlük hakkı dolmuş. Kendi ücretsiz anahtarınızı <a href="#/settings/barcode">Ayarlar → 📷 Barkod</a>\'dan girerseniz kitaplar kapağıyla birlikte yine kendiliğinden dolar.')
+        : '';
+      msg(`Bu ISBN ile kitap bulunamadı (${esc(isbn)}). İnternette arayıp bilgileri aşağıya elle yazabilirsiniz; bir dahaki sefere bu ISBN okutulunca bilgiler kendiliğinden dolar.${kota}${dupCheck(isbn)}${links ? `<div class="row-actions" style="margin:8px 0 0">${links}</div>` : ''}`, 'sun txt');
       return;
     }
     const n = fill(info);
@@ -1035,6 +1039,12 @@ async function renderSettings(sub = '') {
     h += `<div class="card"><b>Okuyunca</b>
         <label class="check"><input type="checkbox" data-set="scanVibrate" ${s.scanVibrate ? 'checked' : ''}> 📳 Titreşim</label>
         <label class="check"><input type="checkbox" data-set="scanBeep" ${s.scanBeep ? 'checked' : ''}> 🔊 Kısa ses</label></div>
+      <div class="card"><b>🔑 Google Books anahtarı</b><p class="hint">Google'ın anahtarsız ortak günlük hakkı çoğu gün doluyor; o zaman kitaplar bulunamaz.
+        Kendi ücretsiz anahtarınızla (günde 1.000 arama, kart gerekmez) kitap bilgisi ve kapağı yine kendiliğinden dolar.
+        Anahtar yalnızca bu cihazda saklanır. Nasıl alınır: <a href="#/settings/guide">📘 Kılavuz → 🔑 Google Books anahtarı</a>.</p>
+        <input id="gb-key" class="input" type="text" inputmode="latin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza… ile başlayan anahtar" value="${esc(s.googleBooksKey || '')}">
+        <div class="row-actions mt"><button class="btn primary sm" data-act="gb-key-save">Kaydet ve dene</button>${s.googleBooksKey ? ' <button class="btn sm" data-act="gb-key-clear">Sil</button>' : ''}</div>
+        <p class="hint" id="gb-key-msg"></p></div>
       <div class="card"><b>Kitap bulunamayınca çıkacak arama düğmeleri</b><p class="hint">Düğme, kitabın ISBN'i ile o sitenin arama sayfasını açar.</p>
         ${Object.entries(Scan.SEARCH_SITES).map(([k, v]) => `<label class="check"><input type="checkbox" data-link="${k}" ${links.includes(k) ? 'checked' : ''}> 🔎 ${esc(v.l)}</label>`).join('')}</div>
       <div class="card"><b>ISBN hafızası</b><p class="hint">Elle girdiğiniz kitap bilgileri, aynı ISBN tekrar okutulunca kullanılmak üzere saklanır (${DB.S.isbnmemo ? [...DB.S.isbnmemo.values()].filter((x) => !x.deleted).length : 0} kayıt). Yedeğe dahildir.</p></div>`;
@@ -1121,6 +1131,24 @@ function bindSettings(sub) {
     $('#sr-font').onchange = (e) => setR({ font: e.target.value });
     [['size', parseInt], ['line', parseFloat], ['margin', parseInt]].forEach(([k, fn]) => { const i = $('#sr-' + k); i.oninput = () => { $('#sr-' + k + '-v').textContent = i.value; setR({ [k]: fn(i.value, 10) }); }; });
   }
+  const gbSave = view.querySelector('[data-act="gb-key-save"]');
+  if (gbSave) {
+    gbSave.onclick = async () => {
+      const k = view.querySelector('#gb-key').value.trim();
+      const m = view.querySelector('#gb-key-msg');
+      if (!/^[A-Za-z0-9_-]{20,60}$/.test(k)) { m.textContent = 'Anahtar AIza ile başlayan 39 karakterlik bir metin olmalı.'; return; }
+      DB.setSettings({ googleBooksKey: k });
+      m.textContent = 'Deneniyor…';
+      try {
+        const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:9789750718533&key=${encodeURIComponent(k)}`, { referrerPolicy: 'strict-origin' });
+        m.textContent = r.ok ? '✅ Anahtar çalışıyor. Kitaplar artık kendi kotanızla aranacak.'
+          : r.status === 429 ? '⚠️ Anahtar kaydedildi ama bugünkü hakkı dolmuş.'
+          : `❌ Google anahtarı kabul etmedi (hata ${r.status}). Anahtarı ve "web sitesi kısıtlaması"nı kontrol edin.`;
+      } catch (e) { m.textContent = 'Anahtar kaydedildi; internet olmadığı için denenemedi.'; }
+    };
+  }
+  const gbClear = view.querySelector('[data-act="gb-key-clear"]');
+  if (gbClear) gbClear.onclick = () => { DB.setSettings({ googleBooksKey: '' }); toast('Anahtar silindi'); route(); };
   view.querySelectorAll('[data-link]').forEach((c) => {
     c.onchange = () => {
       const cur = new Set(DB.getSettings().searchLinks || []);
@@ -1330,6 +1358,8 @@ async function start() {
   DB.visibility.hidePrivate = (b) => Lock.enabled() && !Lock.isOpen(privateLockOf(b));
   const st0 = DB.getSettings();
   if (!st0.locksV3) DB.setSettings({ locksV3: true, locks: [...new Set([...(st0.locks || []), 'privateBooks'])] });
+  // 3.6.1: kitap bulunamayınca D&R ve Amazon arama düğmeleri de çıksın (eski kurulumlar için tek seferlik)
+  if (!st0.links361) DB.setSettings({ links361: true, searchLinks: [...new Set([...(DB.getSettings().searchLinks || ['kitapyurdu', 'google']), 'dr', 'amazon'])] });
   if (!st0.locks33) DB.setSettings({ locks33: true, locks: [...new Set([...(DB.getSettings().locks || []), 'reports'])] });
   if (!st0.locks32) DB.setSettings({ locks32: true, locks: [...new Set([...(DB.getSettings().locks || []), 'privateEbooks', 'privateArticles'])] });
   if (!st0.nav32) {

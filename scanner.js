@@ -1,8 +1,8 @@
 // Barkod okuyucu + ISBN ile kitap bilgisi bulma.
 // Sıra: 1) cihazdaki ISBN hafızası (daha önce elle girilen kitaplar), 2) Google Books + Open Library.
 // Bulunamazsa Kitapyurdu / Google vb. arama bağlantıları gösterilir (Ayarlar'dan seçilir).
-import * as DB from './db.js?v=3.6.0';
-import { $, esc, openSheet, closeSheet, pickFiles, fileToDataUrl, toast } from './ui.js?v=3.6.0';
+import * as DB from './db.js?v=3.6.1';
+import { $, esc, openSheet, closeSheet, pickFiles, fileToDataUrl, toast } from './ui.js?v=3.6.1';
 
 const LIB = 'lib/html5-qrcode.min.js?v=2.3.8';
 let libLoad = null;
@@ -200,8 +200,16 @@ async function fromOpenLibrary(isbn) {
     coverUrl: d.cover && (d.cover.large || d.cover.medium || d.cover.small),
   };
 }
+/** Google'ın anahtarsız ortak günlük kotası doldu mu (son aramada)? Bulunamadı mesajında ipucu için. */
+export let googleKotaDoldu = false;
 async function fromGoogle(isbn) {
-  const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+  // Kendi anahtarı varsa (Ayarlar → Barkod) onu kullan: anahtarsız istekler tüm dünyayla ortak kotayı paylaşır.
+  // Anahtar sitenin adresiyle kısıtlanabilsin diye istek kaynağı (yalnız site adresi) gönderilir.
+  const key = (DB.getSettings().googleBooksKey || '').trim();
+  const url = `https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}${key ? `&key=${encodeURIComponent(key)}` : ''}`;
+  const r = await fetch(url, { referrerPolicy: 'strict-origin' });
+  googleKotaDoldu = r.status === 429 || r.status === 403;
+  if (!r.ok) throw new Error('Google Books ' + r.status);
   const j = await r.json();
   const v = j.items && j.items[0] && j.items[0].volumeInfo;
   if (!v) return null;
@@ -229,7 +237,7 @@ export async function lookupIsbn(isbn) {
   const a = ol.status === 'fulfilled' ? ol.value : null;
   const b = gb.status === 'fulfilled' ? gb.value : null;
   if (!a && !b) {
-    if (ol.status === 'rejected' && gb.status === 'rejected') throw new Error('Kitap servislerine ulaşılamadı. İnternet bağlantınızı kontrol edin.');
+    if (ol.status === 'rejected' && gb.status === 'rejected' && !googleKotaDoldu) throw new Error('Kitap servislerine ulaşılamadı. İnternet bağlantınızı kontrol edin.');
     return null;
   }
   const out = { isbn: clean };
@@ -269,9 +277,10 @@ export const SEARCH_SITES = {
   dr: { l: "D&R'da ara", u: (i) => `https://www.dr.com.tr/search?q=${i}` },
   idefix: { l: "İdefix'te ara", u: (i) => `https://www.idefix.com/search?q=${i}` },
   nadir: { l: "Nadir Kitap'ta ara", u: (i) => `https://www.nadirkitap.com/kitapara_search.html?kelime=${i}` },
+  amazon: { l: "Amazon'da ara", u: (i) => `https://www.amazon.com.tr/s?k=${i}` },
 };
 export function searchLinksHtml(isbn) {
-  const keys = DB.getSettings().searchLinks || ['kitapyurdu', 'google'];
+  const keys = DB.getSettings().searchLinks || ['kitapyurdu', 'dr', 'amazon', 'google'];
   return keys.filter((k) => SEARCH_SITES[k]).map((k) => `<a class="btn sm" href="${SEARCH_SITES[k].u(cleanIsbn(isbn))}" target="_blank" rel="noopener">🔎 ${esc(SEARCH_SITES[k].l)}</a>`).join(' ');
 }
 
