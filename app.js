@@ -162,7 +162,8 @@ function route() {
     else if (parts[0] === 'book' && parts[2] === 'edit' && (DB.getBookRaw(parts[1]) || {}).kind === 'article') renderArticleForm(parts[1]);
     else if (parts[0] === 'book' && parts[2] === 'edit') renderBookForm(parts[1]);
     else if (parts[0] === 'book') renderBook(parts[1]);
-    else if (parts[0] === 'new-book') renderBookForm(null, params.get('scan') === '1', params.get('list') || '');
+    else if (parts[0] === 'shared') receiveShared();
+    else if (parts[0] === 'new-book') renderBookForm(null, params.get('scan') === '1', params.get('list') || '', params.get('draft') === '1');
     else if (parts[0] === 'notes' && parts[1]) renderNotebook(parts[1]);
     else if (parts[0] === 'notes') renderNotes();
     else if (parts[0] === 'shopping') renderShopping();
@@ -479,7 +480,38 @@ function bindInfoTab(b) {
 // ================= Kitap formu =================
 const BOOK_FIELDS = ['title', 'subtitle', 'author', 'translator', 'publisher', 'city', 'year', 'edition', 'pages', 'isbn', 'categories', 'description'];
 
-function renderBookForm(id, autoScan = false, listKey = '') {
+// ---- Yeni kitap taslağı: arama sitesine gidip "Paylaş" ile dönünce form kaybolmasın ----
+const DRAFT_KEY = 'kn-book-draft';
+const SHARE_HINT = '<br>📥 Kitabı bulunca: tarayıcının <b>⋮ → Paylaş → Kitap & Notlarım</b>; adı ve bağlantı buraya gelir. Kapak için resme parmağınızı basılı tutun → <b>Resmi paylaş</b> → <b>Kitap & Notlarım</b>.';
+const readDraft = () => { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return d && Date.now() - (d.at || 0) < 6 * 3600e3 ? d : null; } catch (e) { return null; } };
+const writeDraft = (d) => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...d, at: Date.now() })); } catch (e) { /* yer yoksa taslak tutulmaz */ } };
+const clearDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* yok say */ } };
+/** "Paylaş" ile gelen sayfa başlığı / bağlantı / kapak resmini taslağa ekle ve forma git */
+async function receiveShared() {
+  view.innerHTML = '<div class="loading-box"><div class="spinner"></div><div>Paylaşılan bilgiler alınıyor…</div></div>';
+  let data = null, img = null;
+  try {
+    const c = await caches.open('kn-share');
+    const r = await c.match('share-data'); if (r) data = await r.json();
+    const ri = await c.match('share-image'); if (ri) img = await ri.blob();
+    await c.delete('share-data'); await c.delete('share-image');
+  } catch (e) { /* önbellek yok */ }
+  const d = readDraft() || { fields: {} };
+  d.fields = d.fields || {};
+  const got = [];
+  if (data) {
+    const p = Scan.parseShared(data);
+    const setF = (k, v) => { if (v && !String(d.fields[k] || '').trim()) { d.fields[k] = v; got.push(k); } };
+    setF('title', p.title); setF('author', p.author); setF('isbn', p.isbn);
+    if (p.url && !String(d.fields.notes || '').includes(p.url)) { d.fields.notes = `${d.fields.notes ? d.fields.notes + '\n' : ''}Bağlantı: ${p.url}`; got.push('url'); }
+  }
+  if (img) { try { d.cover = await fileToDataUrl(img, 480, 0.85); got.push('cover'); } catch (e) { toast('Paylaşılan resim açılamadı'); } }
+  d.sharedNote = got;
+  writeDraft(d);
+  location.replace(`#/new-book?draft=1${d.listKey ? '&list=' + encodeURIComponent(d.listKey) : ''}`);
+}
+
+function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
   const sectionAdd = ['library', 'wish', 'fav', 'private', 'ebooks', 'privateEbooks'].includes(listKey);
   const b = id ? DB.getBook(id) : { status: sectionAdd ? 'none' : listKey === 'reading' ? 'okunuyor' : 'okunacak', isNovel: false, owned: listKey === 'library', wish: listKey === 'wish', favorite: listKey === 'fav', private: listKey === 'private' || listKey === 'privateEbooks' };
   let newFile = null;
@@ -557,7 +589,22 @@ function renderBookForm(id, autoScan = false, listKey = '') {
     });
     return n;
   };
-  const setCover = (url) => { cover = url; $('#cover-prev').innerHTML = coverHtml({ title: form.title.value || '?', cover }); $('[data-act="cover-remove"]').hidden = !cover; };
+  const setCover = (url) => { cover = url; $('#cover-prev').innerHTML = coverHtml({ title: form.title.value || '?', cover }); $('[data-act="cover-remove"]').hidden = !cover; if (!id) saveDraft(); };
+  // Yeni kitap formu taslak olarak saklanır (arama sitesine gidip Paylaş ile dönünce kaybolmasın)
+  const saveDraft = () => { if (id) return; const f = {}; [...BOOK_FIELDS, 'notes'].forEach((k) => { if (form[k] && form[k].value.trim()) f[k] = form[k].value; }); const old = readDraft() || {}; writeDraft({ fields: f, cover, listKey, sharedNote: old.sharedNote }); };
+  if (!id) {
+    const dr = fromDraft ? readDraft() : null;
+    if (dr) {
+      Object.entries(dr.fields || {}).forEach(([k, val]) => { if (form[k] && typeof val === 'string') form[k].value = val; });
+      if (dr.cover && /^data:image\/(jpeg|png|webp);base64,/.test(dr.cover)) { cover = dr.cover; $('#cover-prev').innerHTML = coverHtml({ title: form.title.value || '?', cover }); $('[data-act="cover-remove"]').hidden = false; }
+      const n = dr.sharedNote || [];
+      const L = { title: 'kitap adı', author: 'yazar', isbn: 'ISBN', url: 'bağlantı (notlara)', cover: 'kapak resmi' };
+      $('#lookup-msg').innerHTML = `<div class="banner teal small mt txt">📥 ${n.length ? `Paylaşılan bilgiler eklendi: <b>${n.map((k) => esc(L[k] || k)).join(', ')}</b>. Lütfen kontrol edin.` : 'Taslak geri yüklendi.'}${n.includes('cover') ? '' : '<br>Kapak için: sitedeki kapak resmine parmağınızı basılı tutun → <b>Resmi paylaş</b> → <b>Kitap & Notlarım</b>.'}</div>`;
+      writeDraft({ ...dr, sharedNote: [] });
+    } else if (!fromDraft) clearDraft();
+    form.addEventListener('input', saveDraft);
+    form.addEventListener('click', (e) => { if (e.target.closest('a[target="_blank"]')) saveDraft(); }, true);
+  }
   const msg = (html, cls = 'teal') => { $('#lookup-msg').innerHTML = html ? `<div class="banner ${cls} small mt txt">${html}</div>` : ''; };
   const dupCheck = (isbn) => {
     const c = Scan.cleanIsbn(isbn);
@@ -565,17 +612,17 @@ function renderBookForm(id, autoScan = false, listKey = '') {
     return d ? `<br>⚠️ Bu ISBN ile <a href="#/book/${d.id}">“${esc(d.title)}”</a> zaten kayıtlı.` : '';
   };
   const applyInfo = async (isbn, info) => {
-    form.isbn.value = isbn;
+    form.isbn.value = isbn; saveDraft();
     const links = Scan.searchLinksHtml(isbn);
     if (info && info.unavailable) {
-      msg(`<div>Google Kitaplar şu an yanıt vermedi (yoğunluk ya da günlük sorgu sınırı); Open Library'de bu ISBN yok (${esc(isbn)}). Birkaç dakika sonra <b>🔍 Bul</b>'a yeniden basın ya da aşağıdan arayın.${dupCheck(isbn)}</div>${links ? `<div class="row-actions" style="margin:8px 0 0">${links}</div>` : ''}`, 'sun');
+      msg(`<div>Google Kitaplar şu an yanıt vermedi (yoğunluk ya da günlük sorgu sınırı); Open Library'de bu ISBN yok (${esc(isbn)}). Birkaç dakika sonra <b>🔍 Bul</b>'a yeniden basın ya da aşağıdan arayın.${SHARE_HINT}${dupCheck(isbn)}</div>${links ? `<div class="row-actions" style="margin:8px 0 0">${links}</div>` : ''}`, 'sun');
       return;
     }
     if (!info) {
-      msg(`Bu ISBN ile kitap bulunamadı (${esc(isbn)}). İnternette arayıp bilgileri aşağıya elle yazabilirsiniz; bir dahaki sefere bu ISBN okutulunca bilgiler kendiliğinden dolar.${dupCheck(isbn)}${links ? `<div class="row-actions" style="margin:8px 0 0">${links}</div>` : ''}`, 'sun');
+      msg(`Bu ISBN ile kitap bulunamadı (${esc(isbn)}). Aşağıdaki sitelerden birinde arayın.${SHARE_HINT} Bir dahaki sefere bu ISBN okutulunca bilgiler kendiliğinden dolar.${dupCheck(isbn)}${links ? `<div class="row-actions" style="margin:8px 0 0">${links}</div>` : ''}`, 'sun');
       return;
     }
-    const n = fill(info);
+    const n = fill(info); saveDraft();
     if (!cover && info.cover) setCover(info.cover);
     if (!cover && info.coverUrls && info.coverUrls.length) setCover(await Scan.fetchCover(info.coverUrls));
     msg(`✓ ${info.fromMemo ? 'Daha önce kaydettiğiniz bilgilerden dolduruldu.' : n ? `${n} alan dolduruldu.` : 'Bilgiler zaten dolu.'} Lütfen kontrol edin; eksik olanları elle tamamlayın.${dupCheck(isbn)}${links && !info.fromMemo ? `<div class="row-actions" style="margin:8px 0 0">${links}</div>` : ''}`);
@@ -638,6 +685,7 @@ function renderBookForm(id, autoScan = false, listKey = '') {
     }
     await DB.saveBook(b);
     Scan.rememberBook(b).catch(() => {});
+    if (isNew) clearDraft();
     toast(isNew ? 'Kitap eklendi ✓' : 'Kaydedildi ✓');
     // Yeni kitap: işaretlenen bölüm açılsın (öncelik: Özel, Satın Alınacaklar, Kütüphanem, E-kitaplar, Seçkin)
     const dest = (sectionAdd && !(listKey === 'ebooks' && b.private)) ? (listKey === 'private' && b.fileId ? 'privateEbooks' : listKey) : b.private && b.fileId ? 'privateEbooks' : b.private ? 'private' : b.wish ? 'wish' : b.owned ? 'library' : b.fileId ? 'ebooks' : b.favorite ? 'fav' : '';
@@ -1340,6 +1388,10 @@ async function start() {
     const nv = DB.getSettings().nav || [];
     if (!nv.includes('blog')) { const i = nv.indexOf('search'); nv.splice(i < 0 ? nv.length : i, 0, 'blog'); }
     DB.setSettings({ nav32: true, nav: nv });
+  }
+  if (!st0.links361) {
+    // 3.6.1: arama düğmelerine D&R ve Amazon eklendi
+    DB.setSettings({ links361: true, searchLinks: [...new Set([...(DB.getSettings().searchLinks || ['kitapyurdu', 'google']), 'dr', 'amazontr', 'amazon'])] });
   }
   if (!st0.lists31) {
     // 3.1: Satın alınacak (henüz okunmaya başlanmamış) kitaplar okuma listesinden çıkar; yalnızca kendi bölümünde görünür

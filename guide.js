@@ -23,7 +23,11 @@ export const GUIDE = [
     h: `<ol><li><b>Kitaplar</b> sayfasında <b>＋ Kitap</b>'a dokunun (ya da ana sayfadaki <b>📷 Barkodla kitap ekle</b>).</li>
       <li><b>📷 Barkod okut</b>'a basın. Kamera tam ekran açılır; kitabın arkasındaki barkodu (978 ya da 979 ile başlar) kameraya gösterin, <b>kendiliğinden okunur</b>. Çerçeveye sığdırmanız gerekmez.</li>
       <li>Kitap bulunursa adı, yazarı, yayınevi, yılı, sayfa sayısı ve kapağı dolar. Kontrol edip <b>💾 Kaydet</b>'e basın.</li></ol>
-      <p><b>Kitap bulunamazsa:</b> Türk yayınevlerinin bazı kitapları ücretsiz kitap veritabanlarında yoktur. Çıkan <b>🔎 Kitapyurdu'nda ara</b> / <b>🔎 Google'da ara</b> düğmeleriyle bilgilere bakıp formu elle doldurun. Bir kez elle kaydettiğiniz kitap, <b>aynı ISBN tekrar okutulunca kendiliğinden dolar</b>.</p>
+      <p><b>Kitap bulunamazsa:</b> Türk yayınevlerinin bazı kitapları ücretsiz kitap veritabanlarında yoktur. Çıkan arama düğmeleriyle (<b>Kitapyurdu, Google, D&amp;R, Amazon</b>) kitabı bulun; sonra elle yazmak yerine <b>Paylaş ile aktarın</b>:</p>
+      <ol><li>Kitabın sayfası Chrome'da açıkken sağ üstteki <b>⋮ → Paylaş → Kitap &amp; Notlarım</b>'a dokunun. Kitabın adı, varsa yazarı ve ISBN'i forma kendiliğinden yazılır, sayfanın bağlantısı nota eklenir.</li>
+      <li>Kapak için: kapak resmine <b>parmağınızı basılı tutun → Resmi paylaş → Kitap &amp; Notlarım</b>. Kapak forma eklenir, önceki bilgiler silinmez.</li>
+      <li>Bilgileri kontrol edip <b>💾 Kaydet</b>'e basın.</li></ol>
+      <p>Hangi bilgilerin geleceği sitenin paylaştığına bağlıdır; eksik kalanı elle tamamlayın. <b>Kitap &amp; Notlarım</b> paylaş menüsünde yalnızca uygulama telefona <b>yüklüyse</b> görünür; güncellemeden sonra menüye gelmesi biraz zaman alabilir.</p>
       <p><b>İpuçları:</b> Karanlıkta <b>🔦 Fener</b>'i açın. Kamera açılmıyorsa <b>🖼️ Fotoğraftan</b> ile barkodun fotoğrafını seçin ya da ISBN'i elle yazıp <b>🔍 Bul</b>'a basın. Okununca titreşim ve ses gelir; bunları Ayarlar → 📷 Barkod'dan kapatabilirsiniz.</p>`,
   },
   {

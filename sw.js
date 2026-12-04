@@ -18,11 +18,27 @@ self.addEventListener('install', (e) => {
 self.addEventListener('message', (e) => { if (e.data === 'skip-waiting') self.skipWaiting(); });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== SHARE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
+
+// Telefonun "Paylaş" menüsünden gelen kitap sayfası / kapak resmi: geçici olarak saklanır, uygulama açılınca forma eklenir
+const SHARE = 'kn-share';
+async function receiveShare(req) {
+  try {
+    const fd = await req.formData();
+    const c = await caches.open(SHARE);
+    const s = (k) => String(fd.get(k) || '').slice(0, 2000);
+    await c.put('share-data', new Response(JSON.stringify({ title: s('title'), text: s('text'), url: s('url'), at: Date.now() }), { headers: { 'Content-Type': 'application/json' } }));
+    const img = fd.get('image');
+    if (img && typeof img === 'object' && /^image\//.test(img.type || '') && img.size < 15 * 1048576) await c.put('share-image', new Response(img, { headers: { 'Content-Type': img.type } }));
+    else await c.delete('share-image');
+  } catch (err) { /* paylaşım okunamadı: uygulama yine açılır */ }
+  return Response.redirect('./#/shared', 303);
+}
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
+  if (req.method === 'POST' && new URL(req.url).pathname.endsWith('/share-target')) { e.respondWith(receiveShare(req)); return; }
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   // Aynı sitedeki ayrı uygulama (Vadeli Tarayıcı, /vadeli/): kendi service worker'ı yönetir, burada hiç karışma.
