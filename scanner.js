@@ -1,8 +1,8 @@
 // Barkod okuyucu + ISBN ile kitap bilgisi bulma.
 // Sıra: 1) cihazdaki ISBN hafızası (daha önce elle girilen kitaplar), 2) Google Books + Open Library.
 // Bulunamazsa Kitapyurdu / Google vb. arama bağlantıları gösterilir (Ayarlar'dan seçilir).
-import * as DB from './db.js?v=3.6.0';
-import { $, esc, openSheet, closeSheet, pickFiles, fileToDataUrl, toast } from './ui.js?v=3.6.0';
+import * as DB from './db.js?v=3.6.1';
+import { $, esc, openSheet, closeSheet, pickFiles, fileToDataUrl, toast } from './ui.js?v=3.6.1';
 
 const LIB = 'lib/html5-qrcode.min.js?v=2.3.8';
 let libLoad = null;
@@ -201,7 +201,10 @@ async function fromOpenLibrary(isbn) {
   };
 }
 async function fromGoogle(isbn) {
-  const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+  // Google anahtarsız isteklerde zaman zaman "sorgu sınırı doldu" (429) döner: kısa bir beklemeyle bir kez daha dene
+  let r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+  if (r.status === 429 || r.status >= 500) { await new Promise((ok) => setTimeout(ok, 1500)); r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`); }
+  if (!r.ok) throw new Error('google-' + r.status);
   const j = await r.json();
   const v = j.items && j.items[0] && j.items[0].volumeInfo;
   if (!v) return null;
@@ -230,6 +233,8 @@ export async function lookupIsbn(isbn) {
   const b = gb.status === 'fulfilled' ? gb.value : null;
   if (!a && !b) {
     if (ol.status === 'rejected' && gb.status === 'rejected') throw new Error('Kitap servislerine ulaşılamadı. İnternet bağlantınızı kontrol edin.');
+    // Open Library'de yok ama Google yanıt vermedi: "bulunamadı" demek yanlış olur
+    if (gb.status === 'rejected') return { isbn: clean, unavailable: true };
     return null;
   }
   const out = { isbn: clean };

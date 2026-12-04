@@ -1,26 +1,26 @@
-import * as DB from './db.js?v=3.6.0';
-import * as EX from './export.js?v=3.6.0';
-import * as Lock from './lock.js?v=3.6.0';
-import * as Scan from './scanner.js?v=3.6.0';
+import * as DB from './db.js?v=3.6.1';
+import * as EX from './export.js?v=3.6.1';
+import * as Lock from './lock.js?v=3.6.1';
+import * as Scan from './scanner.js?v=3.6.1';
 import { $, $$, esc, view, nav, toast, openSheet, closeSheet, confirmDialog, modal, today, fmtDate, norm, highlight,
-  pickFiles, fileToDataUrl, copyText, starPickerHtml, bindStarPicker, longDate, fmtTime, addDays } from './ui.js?v=3.6.0';
+  pickFiles, fileToDataUrl, copyText, starPickerHtml, bindStarPicker, longDate, fmtTime, addDays } from './ui.js?v=3.6.1';
 import { pageNum, sortQuotes, allTags, quoteCard, thoughtCard, thoughtText, openRelated, starFilterHtml, applyStarFilter,
-  tagInputHtml, bindTagInput } from './cards.js?v=3.6.0';
-import { renderThoughts, renderThought, THOUGHT_ACTIONS, openThoughtEditor } from './thoughts.js?v=3.6.0';
-import { renderJournal, renderJournalCal, JOURNAL_ACTIONS, getPrompt, managePrompts, migratePhotos, clearPhotoCache } from './journal.js?v=3.6.0';
-import { renderNotes, renderNotebook, renderShopping, noteCard, nbIsOpen, NOTE_ACTIONS, openNbookEditor, openShopcatEditor, moveOrder, lockKey } from './notes.js?v=3.6.0';
-import { manageNotebooks as manageThoughtNotebooks } from './thoughts.js?v=3.6.0';
-import { GUIDE } from './guide.js?v=3.6.0';
-import { renderReports, REPORT_ACTIONS } from './reports.js?v=3.6.0';
-import { LISTS, SECTION_ROUTES, PRIVATE_LOCK, privateLockOf, listHref, inList, renderListTab, bindListTab, LIST_ACTIONS, topicChips, topicPickerHtml, bindTopicPicker, openTopicEditor } from './lists.js?v=3.6.0';
-import { renderReader, leaveReader, readerRefresh, hooks as readerHooks, readMeta, fileKind, KIND_LABEL, HL_COLORS, HL_NAMES, BG_PRESETS, FONTS, readerPrefs, autoFg } from './reader.js?v=3.6.0';
-import { renderArticles, renderArticleForm, ARTICLE_ACTIONS } from './articles.js?v=3.6.0';
-import { renderBlog, renderPost, renderPostEditor, BLOG_ACTIONS, postPlain } from './blog.js?v=3.6.0';
-import * as XT from './extras.js?v=3.6.0';
-import * as SEC from './secure.js?v=3.6.0';
-import * as MO from './more.js?v=3.6.0';
+  tagInputHtml, bindTagInput } from './cards.js?v=3.6.1';
+import { renderThoughts, renderThought, THOUGHT_ACTIONS, openThoughtEditor } from './thoughts.js?v=3.6.1';
+import { renderJournal, renderJournalCal, JOURNAL_ACTIONS, getPrompt, managePrompts, migratePhotos, clearPhotoCache } from './journal.js?v=3.6.1';
+import { renderNotes, renderNotebook, renderShopping, noteCard, nbIsOpen, NOTE_ACTIONS, openNbookEditor, openShopcatEditor, moveOrder, lockKey } from './notes.js?v=3.6.1';
+import { manageNotebooks as manageThoughtNotebooks } from './thoughts.js?v=3.6.1';
+import { GUIDE } from './guide.js?v=3.6.1';
+import { renderReports, REPORT_ACTIONS } from './reports.js?v=3.6.1';
+import { LISTS, SECTION_ROUTES, PRIVATE_LOCK, privateLockOf, listHref, inList, renderListTab, bindListTab, LIST_ACTIONS, topicChips, topicPickerHtml, bindTopicPicker, openTopicEditor } from './lists.js?v=3.6.1';
+import { renderReader, leaveReader, readerRefresh, hooks as readerHooks, readMeta, fileKind, KIND_LABEL, HL_COLORS, HL_NAMES, BG_PRESETS, FONTS, readerPrefs, autoFg } from './reader.js?v=3.6.1';
+import { renderArticles, renderArticleForm, ARTICLE_ACTIONS } from './articles.js?v=3.6.1';
+import { renderBlog, renderPost, renderPostEditor, BLOG_ACTIONS, postPlain } from './blog.js?v=3.6.1';
+import * as XT from './extras.js?v=3.6.1';
+import * as SEC from './secure.js?v=3.6.1';
+import * as MO from './more.js?v=3.6.1';
 
-const APP_VERSION = '3.6.0';
+const APP_VERSION = '3.6.1';
 window.__knStarted = true; // index.html'deki güvenlik ağı için: modüller sorunsuz yüklendi
 const COLORS = [['#7C5CFF', '#FF5DA2'], ['#FF6B57', '#FFB020'], ['#10B8A6', '#2F9BFF'], ['#FF5DA2', '#FFB020'], ['#2F9BFF', '#7C5CFF'], ['#10B8A6', '#7CD957'], ['#FF8A3D', '#FF5D7A']];
 const TAG_COLORS = ['#7C5CFF', '#FF5DA2', '#10B8A6', '#FF6B57', '#2F9BFF', '#FFB020', '#8E5CF7', '#13A88F'];
@@ -558,7 +558,7 @@ function renderBookForm(id, autoScan = false, listKey = '') {
     return n;
   };
   const setCover = (url) => { cover = url; $('#cover-prev').innerHTML = coverHtml({ title: form.title.value || '?', cover }); $('[data-act="cover-remove"]').hidden = !cover; };
-  const msg = (html, cls = 'teal') => { $('#lookup-msg').innerHTML = html ? `<div class="banner ${cls} small mt">${html}</div>` : ''; };
+  const msg = (html, cls = 'teal') => { $('#lookup-msg').innerHTML = html ? `<div class="banner ${cls} small mt txt">${html}</div>` : ''; };
   const dupCheck = (isbn) => {
     const c = Scan.cleanIsbn(isbn);
     const d = DB.books().find((x) => x.id !== b.id && x.isbn && Scan.cleanIsbn(x.isbn) === c);
@@ -567,6 +567,10 @@ function renderBookForm(id, autoScan = false, listKey = '') {
   const applyInfo = async (isbn, info) => {
     form.isbn.value = isbn;
     const links = Scan.searchLinksHtml(isbn);
+    if (info && info.unavailable) {
+      msg(`<div>Google Kitaplar şu an yanıt vermedi (yoğunluk ya da günlük sorgu sınırı); Open Library'de bu ISBN yok (${esc(isbn)}). Birkaç dakika sonra <b>🔍 Bul</b>'a yeniden basın ya da aşağıdan arayın.${dupCheck(isbn)}</div>${links ? `<div class="row-actions" style="margin:8px 0 0">${links}</div>` : ''}`, 'sun');
+      return;
+    }
     if (!info) {
       msg(`Bu ISBN ile kitap bulunamadı (${esc(isbn)}). İnternette arayıp bilgileri aşağıya elle yazabilirsiniz; bir dahaki sefere bu ISBN okutulunca bilgiler kendiliğinden dolar.${dupCheck(isbn)}${links ? `<div class="row-actions" style="margin:8px 0 0">${links}</div>` : ''}`, 'sun');
       return;
