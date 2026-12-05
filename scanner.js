@@ -1,8 +1,8 @@
 // Barkod okuyucu + ISBN ile kitap bilgisi bulma.
 // Sıra: 1) cihazdaki ISBN hafızası (daha önce elle girilen kitaplar), 2) Google Books + Open Library.
 // Bulunamazsa Kitapyurdu / Google vb. arama bağlantıları gösterilir (Ayarlar'dan seçilir).
-import * as DB from './db.js?v=3.6.0';
-import { $, esc, openSheet, closeSheet, pickFiles, fileToDataUrl, toast } from './ui.js?v=3.6.0';
+import * as DB from './db.js?v=3.6.1';
+import { $, esc, openSheet, closeSheet, pickFiles, fileToDataUrl, toast } from './ui.js?v=3.6.1';
 
 const LIB = 'lib/html5-qrcode.min.js?v=2.3.8';
 let libLoad = null;
@@ -201,7 +201,10 @@ async function fromOpenLibrary(isbn) {
   };
 }
 async function fromGoogle(isbn) {
-  const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+  // Google anahtarsız isteklerde zaman zaman "sorgu sınırı doldu" (429) döner: kısa bir beklemeyle bir kez daha dene
+  let r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+  if (r.status === 429 || r.status >= 500) { await new Promise((ok) => setTimeout(ok, 1500)); r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`); }
+  if (!r.ok) throw new Error('google-' + r.status);
   const j = await r.json();
   const v = j.items && j.items[0] && j.items[0].volumeInfo;
   if (!v) return null;
@@ -230,6 +233,8 @@ export async function lookupIsbn(isbn) {
   const b = gb.status === 'fulfilled' ? gb.value : null;
   if (!a && !b) {
     if (ol.status === 'rejected' && gb.status === 'rejected') throw new Error('Kitap servislerine ulaşılamadı. İnternet bağlantınızı kontrol edin.');
+    // Open Library'de yok ama Google yanıt vermedi: "bulunamadı" demek yanlış olur
+    if (gb.status === 'rejected') return { isbn: clean, unavailable: true };
     return null;
   }
   const out = { isbn: clean };
@@ -269,7 +274,30 @@ export const SEARCH_SITES = {
   dr: { l: "D&R'da ara", u: (i) => `https://www.dr.com.tr/search?q=${i}` },
   idefix: { l: "İdefix'te ara", u: (i) => `https://www.idefix.com/search?q=${i}` },
   nadir: { l: "Nadir Kitap'ta ara", u: (i) => `https://www.nadirkitap.com/kitapara_search.html?kelime=${i}` },
+  amazontr: { l: "Amazon.com.tr'de ara", u: (i) => `https://www.amazon.com.tr/s?k=${i}` },
+  amazon: { l: "Amazon.com'da ara", u: (i) => `https://www.amazon.com/s?k=${i}` },
 };
+
+// ---- Paylaşılan kitap sayfası (Kitapyurdu, D&R, Amazon, Google…) → form alanları ----
+// Siteler sayfalarının başka uygulamalarca okunmasına izin vermez; telefonun "Paylaş" menüsü yalnızca sayfa başlığını,
+// bağlantıyı (ve paylaşılan resmi) verir. Başlıktaki site adı atılır; "Ad - Yazar" biçimindeyse ikiye ayrılır.
+const SITE_TAIL = /\s*[|\-–—:]\s*(kitapyurdu(\.com)?|d\s*&\s*r|dr\.com\.tr|amazon(\.com)?(\.tr)?|idefix(\.com)?|nadir\s*kitap|google(\s*(arama|search|books|kitaplar))?)\b.*$/i;
+export function parseShared(d) {
+  const all = `${d.title || ''} ${d.text || ''} ${d.url || ''}`;
+  const urlM = (d.url && /^https?:\/\//i.test(d.url) ? d.url : (all.match(/https?:\/\/[^\s<>"']+/) || [''])[0]);
+  const isbnM = all.replace(/[-\s]/g, '').match(/97[89]\d{10}/g) || [];
+  const isbn = isbnM.find((x) => validIsbn(x)) || '';
+  let t = String(d.title || '').trim() || String(d.text || '').replace(/https?:\/\/\S+/g, '').trim();
+  // Amazon başlıkları çoğunlukla "Amazon.com: Kitap Adı: ISBN: Yazar: Books" biçiminde olur
+  const am = t.replace(/^amazon(\.com)?(\.tr)?\s*:\s*/i, '').match(/^(.+?)\s*:\s*(?:97[89]\d{10}|\d{9}[\dX])\s*:\s*(.+?)\s*:\s*(books|kitap(lar)?)\s*$/i);
+  if (am) return { url: urlM, isbn, title: am[1].slice(0, 200), author: am[2].slice(0, 120) };
+  t = t.replace(/^amazon(\.com)?(\.tr)?\s*:\s*/i, '').replace(SITE_TAIL, '').replace(/\s+(d\s*&\s*r|kitapyurdu(\.com)?|dr\.com\.tr)\s*$/i, '').replace(/\s*:\s*(books|kitap(lar)?)\s*$/i, '').replace(/\b97[89]\d{10}\b\s*:?/g, '').trim();
+  const out = { url: urlM, isbn };
+  const parts = t.split(/\s+[-–—]\s+/).map((x) => x.trim()).filter(Boolean);
+  if (parts.length === 2 && parts[1].length < 60) { out.title = parts[0]; out.author = parts[1]; } else out.title = t;
+  out.title = (out.title || '').slice(0, 200); out.author = (out.author || '').slice(0, 120);
+  return out;
+}
 export function searchLinksHtml(isbn) {
   const keys = DB.getSettings().searchLinks || ['kitapyurdu', 'google'];
   return keys.filter((k) => SEARCH_SITES[k]).map((k) => `<a class="btn sm" href="${SEARCH_SITES[k].u(cleanIsbn(isbn))}" target="_blank" rel="noopener">🔎 ${esc(SEARCH_SITES[k].l)}</a>`).join(' ');
