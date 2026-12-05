@@ -119,7 +119,17 @@ toplu değiştirme bunları `3.31.174` yapmıştı. Betik yalnızca tam eşleşe
   Türkçe veri (~6 MB). Kullanıcının telefonunda çerçeveli paragraf 3,9 sn'de okundu ama ~55 kelimede 4–5 hata çıktı;
   tam sayfa 23 sn sürdü ve tamamen bozuktu. Kullanıcı "yine de baştan okuyup düzeltmek gerekiyor" deyip kaldırttı.
   Alternatif: Google Lens ile kopyalayıp alıntı kutusuna yapıştırmak (uygulama değişikliği gerekmez). İstemedikçe önerme.
-  (`sw.js` içindeki `/ocr-deneme/` atlama satırı zararsızdır; sonraki sürüm yükseltmesinde kaldırılabilir.)
+  **3.6.2'de kullanıcı isteğiyle kitap formuna geri geldi: "🔤 Fotoğraftan oku (deneme)"** (`ocr.js`, dosyalar `lib/ocr/`,
+  SW'de ayrı `kn-ocr-7.0.0` önbelleği — sürüm değişince yeniden indirilmez). Okunan satırlar gösterilir, kullanıcı Ad/Yazar/
+  Yayınevi'ne dokunarak seçer; otomatik alan doldurma YOK. Ölçüm (kullanıcının arka kapak fotoğrafı): renkli çerçeve
+  "kenan" gibi çöp verdi; **griye çevirip karşıtlık açınca** "KENDİNİ UNUTMA" %96 güvenle okundu. **Beyaz kenar (padding)
+  eklemek tanımayı tamamen bozdu** — ekleme. Soluk kırmızı yazar adı "MALIŞ AYÖĞMÜR" çıktı; süslü ön kapak çöp. CSP
+  gevşetilmedi (wasm yalnızca worker'da; `wasm-unsafe-eval` gerekmedi).
+- **Kitap görselleri (3.6.2, `bookimg.js`):** `b.images = [{id, label: 'arka'|''}]`, dosyalar `kind: 'bimg'`, `owner` kitap.
+  En çok 12. Yedeğe her zaman girer; içe aktarmada `safeRec` listeyi süzer. `deleteBook` dosyaları siler, açılışta `BI.sweep()`
+  sahipsizleri temizler. Ön kapak hâlâ `b.cover` (480 px veri adresi).
+- **Emoji dersi:** `🕮` (U+1F56E) kullanıcının Android'inde boş kutu (▯) görünüyordu → `🔖`. Yeni Unicode / nadir emojileri
+  kullanma; yaygın emojilerle sınırlı kal.
 - **Yapay zekâ özellikleri (2.0'da kaldırıldı):** API anahtarı/ücret istemiyor.
 
 ## Sık sorulanlar

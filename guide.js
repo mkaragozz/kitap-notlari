@@ -27,6 +27,8 @@ export const GUIDE = [
       <ol><li>Kitabın sayfası Chrome'da açıkken sağ üstteki <b>⋮ → Paylaş → Kitap &amp; Notlarım</b>'a dokunun. Kitabın adı, varsa yazarı ve ISBN'i forma kendiliğinden yazılır, sayfanın bağlantısı nota eklenir.</li>
       <li>Kapak için: kapak resmine <b>parmağınızı basılı tutun → Resmi paylaş → Kitap &amp; Notlarım</b>. Kapak forma eklenir, önceki bilgiler silinmez.</li>
       <li>Bilgileri kontrol edip <b>💾 Kaydet</b>'e basın.</li></ol>
+      <p><b>🔤 Fotoğraftan oku (deneme):</b> Barkod ve Paylaş işe yaramazsa formdaki bu düğmeye basın, kapak ya da arka kapak fotoğrafını seçin. Parmağınızla <b>kitap adının olduğu satırı çerçeveleyip</b> <b>Oku</b>'ya basın, çıkan satırın yanındaki <b>Ad</b>'a dokunun; yazar satırı için tekrarlayın. Düz, net yazıları iyi okur; süslü kapak yazılarını ve soluk renkli yazıları yanlış okuyabilir, sonucu mutlaka kontrol edin. İlk kullanımda yaklaşık 6 MB indirilir, sonra internetsiz çalışır.</p>
+      <p><b>🖼️ Arka kapak ve diğer görseller:</b> Formda kapağın altındaki <b>📷 Arka kapak ekle</b> ve <b>＋ Görsel ekle</b> ile bir kitaba en çok 12 görsel ekleyebilirsiniz (iç kapak, imza sayfası vb.). Görseller kitabın sayfasında kapağın altında görünür; dokununca büyür. Yedeğe de girer.</p>
       <p>Hangi bilgilerin geleceği sitenin paylaştığına bağlıdır; eksik kalanı elle tamamlayın. <b>Kitap &amp; Notlarım</b> paylaş menüsünde yalnızca uygulama telefona <b>yüklüyse</b> görünür; güncellemeden sonra menüye gelmesi biraz zaman alabilir.</p>
       <p><b>İpuçları:</b> Karanlıkta <b>🔦 Fener</b>'i açın. Kamera açılmıyorsa <b>🖼️ Fotoğraftan</b> ile barkodun fotoğrafını seçin ya da ISBN'i elle yazıp <b>🔍 Bul</b>'a basın. Okununca titreşim ve ses gelir; bunları Ayarlar → 📷 Barkod'dan kapatabilirsiniz.</p>`,
   },
@@ -42,7 +44,7 @@ export const GUIDE = [
   },
   {
     id: 'anasayfa', e: '🏠', t: 'Ana sayfa ve kitapları taşımak',
-    h: `<p>Ana sayfada üstte <b>📖 Okuyorum · 🕮 Okuyacağım · ✅ Okudum</b> sayıları, altında bu kitapların rafları durur. Kütüphanenizde olan kitaplarda köşede <b>🏠</b> simgesi görünür.</p>
+    h: `<p>Ana sayfada üstte <b>📖 Okuyorum · 🔖 Okuyacağım · ✅ Okudum</b> sayıları, altında bu kitapların rafları durur. Kütüphanenizde olan kitaplarda köşede <b>🏠</b> simgesi görünür.</p>
       <ul><li>Kitabın köşesindeki <b>⋯</b> düğmesine dokunup <b>taşıyın</b>: Okuyorum, Okuyacağım, Okudum, <b>Kütüphaneme taşı</b>, Seçkin, Satın Alınacaklar ya da <b>Ana sayfadan kaldır</b>.</li>
       <li>Taşıdığınız ya da kaldırdığınız kitap ana sayfayı kalabalıklaştırmaz; silinmez ve “okundu” bilgisi istatistiklerde kalır. Taşımadıkça ana sayfada durur.</li>
       <li>Kütüphanem'de “Okudum” olarak işaretlediğiniz kitaplar ana sayfaya düşmez.</li></ul>`,
@@ -61,7 +63,7 @@ export const GUIDE = [
   {
     id: 'listeler', e: '🗂️', t: 'Kitap listeleri (Kütüphanem, Okunacak, Satın Alınacak, Seçkin, Özel)',
     h: `<p>Kitaplar sayfasının üstündeki sekmeler: <b>Tümü · Okuyorum · Okunacak · Kütüphanem · Satın Alınacak · Seçkin · E-kitaplar · 🔒 Özel</b>. Bir kitabı bir kez kaydedersiniz; hangi listelerde olacağını işaretler belirler (kitap ekleme ekranındaki <b>📚 Listeler ve konular</b> kutusu ya da kitabın Bilgiler sekmesi).</p>
-      <ul><li><b>🕮 Okunacak:</b> Okumak istediğiniz kitaplar. ↑↓ ile <b>okuma sıranızı</b> (1, 2, 3…) belirleyin, ⭐ ile önem verin; yıldıza, ada ya da yazara göre de sıralayabilirsiniz. “📖 Okumaya başla” kitabı Okuyorum'a taşır.</li>
+      <ul><li><b>🔖 Okunacak:</b> Okumak istediğiniz kitaplar. ↑↓ ile <b>okuma sıranızı</b> (1, 2, 3…) belirleyin, ⭐ ile önem verin; yıldıza, ada ya da yazara göre de sıralayabilirsiniz. “📖 Okumaya başla” kitabı Okuyorum'a taşır.</li>
       <li><b>🏠 Kütüphanem:</b> Evinizdeki kitaplar. Barkodla, ISBN'le ya da elle ekleyin. <b>✅ Okudum / ○ Okumadım</b> ile işaretleyin; üstten “Okuduklarım / Okumadıklarım”ı ayrı görün. <b>🖨️ Katalog</b> ile konu başlıklarına ayrılmış, okundu bilgili kataloğunuzu PDF olarak kaydedin ya da yazdırın.</li>
       <li><b>🛒 Satın Alınacak:</b> Almak istediğiniz kitaplar. ↑↓ ile “önce almak istediklerim” sırası, ⭐ önem. <b>🛒 Aldım</b>'a basınca kitap Kütüphanem'e geçer. <b>🖨️ Alış listesi</b> ile işaretlemeli bir liste yazdırın.</li>
       <li><b>💎 Seçkin:</b> “Hayatıma dokundu” dediğiniz kitaplar.</li>

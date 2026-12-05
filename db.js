@@ -26,7 +26,7 @@
 // Kitap işaretleri: owned (Kütüphanemde), wish (Satın alınacak), favorite (Seçkin), private (Özel),
 // status (okunuyor / okunacak / bitti = okudum), topics [konu id], toReadOrder, wishOrder, listStars.
 
-import * as C from './crypto.js?v=3.6.1';
+import * as C from './crypto.js?v=3.6.2';
 
 const DB_NAME = 'kitap-notlari';
 const DB_VERSION = 7;
@@ -271,6 +271,7 @@ export async function deleteBook(id) {
     .map((m) => ({ id: m.id, bookId: id, deleted: true, createdAt: m.createdAt, updatedAt: now }));
   pms.forEach((m) => S.pagemarks.set(m.id, m));
   if (b.fileId) await deleteFile(b.fileId);
+  for (const x of Array.isArray(b.images) ? b.images : []) if (x && x.id) await deleteFile(x.id);
   await remove('books', id);
   await putMany('quotes', qs);
   await putMany('pagemarks', pms);
@@ -319,7 +320,7 @@ export async function exportBackup({ withFiles = false } = {}) {
     for (const s of VAULT_STORES) out[s] = await getAll(s);
     out.vault = getSettings().crypt;
   }
-  // Günlük fotoğrafları ve alıntı sayfa fotoğrafları her zaman; e-kitap/makale dosyaları yalnızca istenirse
+  // Günlük fotoğrafları, alıntı sayfa fotoğrafları ve kitap görselleri her zaman; e-kitap/makale dosyaları yalnızca istenirse
   const files = await allFiles();
   out.files = [];
   const usedSmall = new Set([...S.moments.values(), ...S.quotes.values()].filter((x) => !x.deleted).flatMap((x) => [...(x.photos || []).map((p) => p.fileId), x.photoId]).filter(Boolean));
@@ -327,8 +328,9 @@ export async function exportBackup({ withFiles = false } = {}) {
     if (f.ebox && f.kind === 'photo') { out.files.push({ id: f.id, name: f.name, type: f.type, size: f.size, kind: f.kind, owner: f.owner, updatedAt: f.updatedAt, ebox: f.ebox }); continue; }
     if (!f.blob) continue;
     const small = (f.kind === 'photo' || f.kind === 'qphoto') && usedSmall.has(f.id);
+    const bimg = f.kind === 'bimg' && [...S.books.values()].some((b) => !b.deleted && Array.isArray(b.images) && b.images.some((i) => i && i.id === f.id));
     const book = withFiles && [...S.books.values()].some((b) => b.fileId === f.id && !b.deleted);
-    if (!small && !book) continue;
+    if (!small && !book && !bimg) continue;
     out.files.push({ id: f.id, name: f.name, type: f.type, size: f.size, kind: f.kind, owner: f.owner, updatedAt: f.updatedAt, data: await blobToB64(f.blob) });
   }
   return out;
@@ -343,6 +345,8 @@ function safeRec(x) {
   if (Array.isArray(x.photos)) x.photos = x.photos.filter((p) => p && typeof p.id === 'string' && SAFE_ID.test(p.id) && (p.fileId == null || SAFE_ID.test(String(p.fileId))));
   if (Array.isArray(x.items)) x.items = x.items.filter((i) => i && ['quote', 'thought', 'note', 'book'].includes(i.kind) && typeof i.id === 'string' && SAFE_ID.test(i.id));
   if (Array.isArray(x.topics)) x.topics = x.topics.filter((t) => typeof t === 'string' && SAFE_ID.test(t));
+  if (Array.isArray(x.images)) x.images = x.images.filter((i) => i && typeof i.id === 'string' && SAFE_ID.test(i.id)).map((i) => ({ id: i.id, label: i.label === 'arka' ? 'arka' : '' })).slice(0, 12);
+  else delete x.images;
   if (Array.isArray(x.parts)) x.parts = x.parts.filter((p) => p && typeof p.id === 'string' && SAFE_ID.test(p.id));
   if (x.leitner && typeof x.leitner === 'object') x.leitner = { box: Math.min(5, Math.max(1, parseInt(x.leitner.box, 10) || 1)), due: /^\d{4}-\d{2}-\d{2}$/.test(x.leitner.due || '') ? x.leitner.due : '', seen: parseInt(x.leitner.seen, 10) || 0 };
   return true;
@@ -382,7 +386,7 @@ export async function importBackup(data) {
       if (!f || !f.id || !f.data || !SAFE_ID.test(String(f.id))) { if (f && f.ebox) stats.skipped = (stats.skipped || 0) + 1; continue; }
       const cur = await getFile(f.id);
       if (cur && (cur.updatedAt || '') >= (f.updatedAt || '')) continue;
-      await putMany(FILE_STORE, [{ id: f.id, name: f.name, type: f.type, size: f.size, ...(f.kind === 'photo' || f.kind === 'qphoto' ? { kind: f.kind, owner: f.owner } : {}), updatedAt: f.updatedAt, blob: b64ToBlob(f.data, f.type) }]);
+      await putMany(FILE_STORE, [{ id: f.id, name: f.name, type: f.type, size: f.size, ...(['photo', 'qphoto', 'bimg'].includes(f.kind) && (f.owner == null || SAFE_ID.test(String(f.owner))) ? { kind: f.kind, owner: f.owner } : {}), updatedAt: f.updatedAt, blob: b64ToBlob(f.data, f.type) }]);
       stats.files = (stats.files || 0) + 1;
     }
   }

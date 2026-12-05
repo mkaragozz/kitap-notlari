@@ -4,9 +4,9 @@
 // SÜRÜM DEĞİŞTİRİRKEN: aşağıdaki V değerini ve tüm dosyalardaki "?v=..." eklerini birlikte değiştirin
 // (index.html, *.js içindeki import satırları). Sürüm eki her dosyaya yeni bir adres verir; böylece
 // GitHub'ın önbelleği eski dosyayı veremez ve eski/yeni dosyalar karışmaz.
-const V = '3.6.1';
+const V = '3.6.2';
 const VERSION = 'kn-v' + V;
-const MODS = ['app', 'ui', 'db', 'cards', 'lock', 'scanner', 'thoughts', 'journal', 'export', 'notes', 'guide', 'lists', 'reader', 'articles', 'blog', 'reports', 'extras', 'crypto', 'secure', 'more'].map((m) => `${m}.js?v=${V}`);
+const MODS = ['app', 'ui', 'db', 'cards', 'lock', 'scanner', 'thoughts', 'journal', 'export', 'notes', 'guide', 'lists', 'reader', 'articles', 'blog', 'reports', 'extras', 'crypto', 'secure', 'more', 'bookimg', 'ocr'].map((m) => `${m}.js?v=${V}`);
 const SHELL = ['./', 'index.html', `styles.css?v=${V}`, ...MODS, 'lib/html5-qrcode.min.js?v=2.3.8', 'lib/pdf.min.js?v=4.10.38', 'lib/pdf.worker.min.js?v=4.10.38', 'lib/mammoth.browser.min.js?v=1.13.0', 'lib/jszip.min.js?v=3.10.1',
   'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'privacy.html'];
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
@@ -18,11 +18,13 @@ self.addEventListener('install', (e) => {
 self.addEventListener('message', (e) => { if (e.data === 'skip-waiting') self.skipWaiting(); });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== SHARE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== SHARE && k !== OCR).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 // Telefonun "Paylaş" menüsünden gelen kitap sayfası / kapak resmi: geçici olarak saklanır, uygulama açılınca forma eklenir
 const SHARE = 'kn-share';
+// Fotoğraftan yazı okuma dosyaları (~6 MB): ilk kullanımda indirilir, sürüm değişince yeniden indirilmesin diye ayrı önbellekte durur
+const OCR = 'kn-ocr-7.0.0';
 async function receiveShare(req) {
   try {
     const fd = await req.formData();
@@ -43,8 +45,16 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   // Aynı sitedeki ayrı uygulama (Vadeli Tarayıcı, /vadeli/): kendi service worker'ı yönetir, burada hiç karışma.
   if (url.origin === location.origin && url.pathname.includes('/vadeli/')) return;
-  // Uygulamadan bağımsız deneme sayfası (sayfadan yazı okuma): uygulama önbelleğine girmez, uygulama sayfası yerine gösterilmez
-  if (url.origin === location.origin && url.pathname.includes('/ocr-deneme/')) return;
+  if (url.origin === location.origin && url.pathname.includes('/lib/ocr/')) {
+    e.respondWith(caches.open(OCR).then(async (c) => {
+      const hit = await c.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok) c.put(req, res.clone());
+      return res;
+    }));
+    return;
+  }
   // Uygulama dosyaları: bu sürümün önbelleğinden (hızlı ve internetsiz açılır).
   // Güncelleme: uygulama dosyaları değiştiğinde yukarıdaki VERSION değeri de değiştirilmelidir;
   // tarayıcı yeni sw.js'i görünce bütün dosyaları birlikte yeniden indirir.
