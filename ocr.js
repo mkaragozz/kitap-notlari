@@ -1,7 +1,7 @@
 // 🔤 Fotoğraftan yazı okuma (deneme): Tesseract.js 7 + Türkçe tanıma verisi, tamamen telefonda çalışır.
 // Hiçbir fotoğraf ya da yazı sunucuya gönderilmez. Dosyalar (~6 MB) ilk kullanımda bu siteden indirilir,
 // sonra internetsiz de çalışır. Okunan satırlar gösterilir; kullanıcı hangisinin ad / yazar olduğunu seçer.
-import { $, esc, toast, openSheet, pickFiles, loadImage } from './ui.js?v=3.6.4';
+import { $, esc, toast, openSheet, pickFiles, loadImage } from './ui.js?v=3.6.5';
 
 const BASE = () => new URL('lib/ocr/', location.href).href;
 let libP = null, workerP = null;
@@ -56,7 +56,7 @@ export function openOcr({ sources = [], onPick, text = '' }) {
       <div data-o="out" hidden></div>`,
     foot: '<button class="btn" data-act="close-sheet">Kapat</button><button class="btn primary" data-o="go" hidden>🔤 Oku</button>',
   });
-  if (sources.length) import('./bookimg.js?v=3.6.4').then((m) => m.hydrate(s)).catch(() => {});
+  if (sources.length) import('./bookimg.js?v=3.6.5').then((m) => m.hydrate(s)).catch(() => {});
   const q = (k) => $(`[data-o="${k}"]`, s);
   const cv = q('pick').querySelector('canvas');
   const norm = (r) => ({ x: Math.min(r.x0, r.x1), y: Math.min(r.y0, r.y1), w: Math.abs(r.x1 - r.x0), h: Math.abs(r.y1 - r.y0) });

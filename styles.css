@@ -191,6 +191,8 @@ mark { background: #FFE27A; color: inherit; border-radius: 3px; padding: 0 1px; 
 .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px; }
 .field { display: block; margin-bottom: 12px; }
 .field > span { display: block; font-size: 13px; font-weight: 800; color: var(--muted); margin-bottom: 4px; }
+.field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.field-head label { font-size: 13px; font-weight: 800; color: var(--muted); }
 .input, .field input, .field select, .field textarea {
   width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--card); color: var(--ink); font-size: 16px; outline: none; transition: border-color .15s;
 }

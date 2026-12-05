@@ -6,7 +6,7 @@ Durum: **Tüm aşamalar tamamlandı (sürüm 3.1).** Bekleyen tek konu: Play Sto
 Uygulama adı "Kitap & Notlarım" olarak değiştirildi.
 
 ## Sonraki sürüm için notlar (05.12.2026)
-- **Metin kutularına “📋 Yapıştır” düğmesi:** Kitap formundaki *Tanıtım / arka kapak yazısı* (ve gerekirse ad, yazar)
+- ✅ **(3.6.5'te yapıldı) Metin kutularına “📋 Yapıştır” düğmesi:** Kitap formundaki *Tanıtım / arka kapak yazısı* (ve gerekirse ad, yazar)
   kutusunun yanında tek dokunuşla panodaki metni yapıştıran düğme. Kullanıcı Google Lens'ten “Metin seç → Kopyala” ile
   aldığı metni yapıştırıyor ve bunu en pratik yol olarak görüyor. Not: panoyu okuma tarayıcı izni ister
   (`navigator.clipboard.readText`); izin verilmezse “basılı tut → Yapıştır” yönlendirmesi gösterilmeli.
