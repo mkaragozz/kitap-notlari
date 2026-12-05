@@ -106,7 +106,7 @@ export function openOcr({ sources = [], onPick, text = '' }) {
     const out = q('out');
     out.innerHTML = lines.length || isbn
       ? `<div class="small muted mt">Okunan satırlar — doğru olanın yanındaki düğmeye dokunun (birden çok satır seçerseniz birleştirilir):</div>
-        ${lines.length >= 3 ? '<button type="button" class="btn sm mt" data-f="description" data-t="">📄 Tüm metni “Tanıtım yazısı”na koy</button>' : ''}
+        ${lines.length >= 3 ? '<button type="button" class="btn sm mt" data-f="backText" data-t="">📖 Tüm metni “Arka kapak yazısı”na koy</button>' : ''}
         ${isbn ? `<div class="ocr-line"><span>ISBN ${esc(isbn)}</span><button type="button" class="btn sm" data-f="isbn" data-t="${esc(isbn)}">ISBN</button></div>` : ''}
         ${lines.map((l) => `<div class="ocr-line"><span>${esc(l)}</span><button type="button" class="btn sm" data-f="title" data-t="${esc(l)}">Ad</button><button type="button" class="btn sm" data-f="author" data-t="${esc(l)}">Yazar</button><button type="button" class="btn sm ghost" data-f="publisher" data-t="${esc(l)}">Yayınevi</button></div>`).join('')}`
       : '<div class="banner sun small mt txt">Okunabilir yazı bulunamadı. Yazının olduğu yeri parmağınızla çerçeveleyip yeniden deneyin ya da daha net, düz bir fotoğraf çekin.</div>';
@@ -117,7 +117,7 @@ export function openOcr({ sources = [], onPick, text = '' }) {
     const f = e.target.closest('[data-f]');
     if (f) {
       const k = f.dataset.f, t = f.dataset.t;
-      if (k === 'description') { onPick(k, reflow(lastText)); f.classList.add('primary'); toast('Tanıtım yazısına eklendi ✓'); return; }
+      if (k === 'backText') { onPick(k, reflow(lastText)); f.classList.add('primary'); toast('Arka kapak yazısına eklendi ✓'); return; }
       const val = used[k] && k !== 'isbn' ? `${used[k]} ${t}` : t;
       used[k] = val; onPick(k, val);
       f.classList.add('primary'); toast(`${{ title: 'Kitap adı', author: 'Yazar', publisher: 'Yayınevi', isbn: 'ISBN' }[k]}: ${val}`);
