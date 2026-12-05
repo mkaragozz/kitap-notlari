@@ -1,11 +1,11 @@
 // 3.6: Koleksiyonlar, Kelime defteri, Ezber kartları (Leitner), Etiket haritası, Alıntı kartı resmi,
 // alıntıya sayfa fotoğrafı, Yıl karnesi. Hepsi cihazda çalışır; internet ve ücretli hizmet yok.
-import * as DB from './db.js?v=3.6.1';
-import * as EX from './export.js?v=3.6.1';
-import * as Lock from './lock.js?v=3.6.1';
-import { $, esc, view, toast, openSheet, closeSheet, confirmDialog, rerender, today, fmtDate, addDays, norm, pickFiles, loadImage } from './ui.js?v=3.6.1';
-import { quoteCard, thoughtCard, thoughtTitle, thoughtText, allTags } from './cards.js?v=3.6.1';
-import { noteCard, nbIsOpen } from './notes.js?v=3.6.1';
+import * as DB from './db.js?v=3.6.2';
+import * as EX from './export.js?v=3.6.2';
+import * as Lock from './lock.js?v=3.6.2';
+import { $, esc, view, toast, openSheet, closeSheet, confirmDialog, rerender, today, fmtDate, addDays, norm, pickFiles, loadImage } from './ui.js?v=3.6.2';
+import { quoteCard, thoughtCard, thoughtTitle, thoughtText, allTags } from './cards.js?v=3.6.2';
+import { noteCard, nbIsOpen } from './notes.js?v=3.6.2';
 
 const back = '<button class="back" data-act="back" aria-label="Geri">‹</button>';
 

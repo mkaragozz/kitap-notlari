@@ -1,30 +1,31 @@
-import * as DB from './db.js?v=3.6.1';
-import * as EX from './export.js?v=3.6.1';
-import * as Lock from './lock.js?v=3.6.1';
-import * as Scan from './scanner.js?v=3.6.1';
+import * as DB from './db.js?v=3.6.2';
+import * as EX from './export.js?v=3.6.2';
+import * as Lock from './lock.js?v=3.6.2';
+import * as Scan from './scanner.js?v=3.6.2';
 import { $, $$, esc, view, nav, toast, openSheet, closeSheet, confirmDialog, modal, today, fmtDate, norm, highlight,
-  pickFiles, fileToDataUrl, copyText, starPickerHtml, bindStarPicker, longDate, fmtTime, addDays } from './ui.js?v=3.6.1';
+  pickFiles, fileToDataUrl, copyText, starPickerHtml, bindStarPicker, longDate, fmtTime, addDays } from './ui.js?v=3.6.2';
 import { pageNum, sortQuotes, allTags, quoteCard, thoughtCard, thoughtText, openRelated, starFilterHtml, applyStarFilter,
-  tagInputHtml, bindTagInput } from './cards.js?v=3.6.1';
-import { renderThoughts, renderThought, THOUGHT_ACTIONS, openThoughtEditor } from './thoughts.js?v=3.6.1';
-import { renderJournal, renderJournalCal, JOURNAL_ACTIONS, getPrompt, managePrompts, migratePhotos, clearPhotoCache } from './journal.js?v=3.6.1';
-import { renderNotes, renderNotebook, renderShopping, noteCard, nbIsOpen, NOTE_ACTIONS, openNbookEditor, openShopcatEditor, moveOrder, lockKey } from './notes.js?v=3.6.1';
-import { manageNotebooks as manageThoughtNotebooks } from './thoughts.js?v=3.6.1';
-import { GUIDE } from './guide.js?v=3.6.1';
-import { renderReports, REPORT_ACTIONS } from './reports.js?v=3.6.1';
-import { LISTS, SECTION_ROUTES, PRIVATE_LOCK, privateLockOf, listHref, inList, renderListTab, bindListTab, LIST_ACTIONS, topicChips, topicPickerHtml, bindTopicPicker, openTopicEditor } from './lists.js?v=3.6.1';
-import { renderReader, leaveReader, readerRefresh, hooks as readerHooks, readMeta, fileKind, KIND_LABEL, HL_COLORS, HL_NAMES, BG_PRESETS, FONTS, readerPrefs, autoFg } from './reader.js?v=3.6.1';
-import { renderArticles, renderArticleForm, ARTICLE_ACTIONS } from './articles.js?v=3.6.1';
-import { renderBlog, renderPost, renderPostEditor, BLOG_ACTIONS, postPlain } from './blog.js?v=3.6.1';
-import * as XT from './extras.js?v=3.6.1';
-import * as SEC from './secure.js?v=3.6.1';
-import * as MO from './more.js?v=3.6.1';
+  tagInputHtml, bindTagInput } from './cards.js?v=3.6.2';
+import { renderThoughts, renderThought, THOUGHT_ACTIONS, openThoughtEditor } from './thoughts.js?v=3.6.2';
+import { renderJournal, renderJournalCal, JOURNAL_ACTIONS, getPrompt, managePrompts, migratePhotos, clearPhotoCache } from './journal.js?v=3.6.2';
+import { renderNotes, renderNotebook, renderShopping, noteCard, nbIsOpen, NOTE_ACTIONS, openNbookEditor, openShopcatEditor, moveOrder, lockKey } from './notes.js?v=3.6.2';
+import { manageNotebooks as manageThoughtNotebooks } from './thoughts.js?v=3.6.2';
+import { GUIDE } from './guide.js?v=3.6.2';
+import { renderReports, REPORT_ACTIONS } from './reports.js?v=3.6.2';
+import { LISTS, SECTION_ROUTES, PRIVATE_LOCK, privateLockOf, listHref, inList, renderListTab, bindListTab, LIST_ACTIONS, topicChips, topicPickerHtml, bindTopicPicker, openTopicEditor } from './lists.js?v=3.6.2';
+import { renderReader, leaveReader, readerRefresh, hooks as readerHooks, readMeta, fileKind, KIND_LABEL, HL_COLORS, HL_NAMES, BG_PRESETS, FONTS, readerPrefs, autoFg } from './reader.js?v=3.6.2';
+import { renderArticles, renderArticleForm, ARTICLE_ACTIONS } from './articles.js?v=3.6.2';
+import { renderBlog, renderPost, renderPostEditor, BLOG_ACTIONS, postPlain } from './blog.js?v=3.6.2';
+import * as XT from './extras.js?v=3.6.2';
+import * as SEC from './secure.js?v=3.6.2';
+import * as MO from './more.js?v=3.6.2';
+import * as BI from './bookimg.js?v=3.6.2';
 
-const APP_VERSION = '3.6.1';
+const APP_VERSION = '3.6.2';
 window.__knStarted = true; // index.html'deki güvenlik ağı için: modüller sorunsuz yüklendi
 const COLORS = [['#7C5CFF', '#FF5DA2'], ['#FF6B57', '#FFB020'], ['#10B8A6', '#2F9BFF'], ['#FF5DA2', '#FFB020'], ['#2F9BFF', '#7C5CFF'], ['#10B8A6', '#7CD957'], ['#FF8A3D', '#FF5D7A']];
 const TAG_COLORS = ['#7C5CFF', '#FF5DA2', '#10B8A6', '#FF6B57', '#2F9BFF', '#FFB020', '#8E5CF7', '#13A88F'];
-const STATUS = { okunuyor: '📖 Okunuyor', okunacak: '🕮 Okunacak', bitti: '✅ Okudum', none: '— Listede değil' };
+const STATUS = { okunuyor: '📖 Okunuyor', okunacak: '🔖 Okunacak', bitti: '✅ Okudum', none: '— Listede değil' };
 
 function hashStr(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 function coverHtml(b) {
@@ -211,7 +212,7 @@ function openMoveSheet(id) {
   const b = DB.getBook(id); if (!b) return;
   const opts = [
     ['reading', '📖', 'Okuyorum', 'Okumakta olduklarım rafına'],
-    ['toread', '🕮', 'Okuyacağım', 'Okuyacaklarım rafına'],
+    ['toread', '🔖', 'Okuyacağım', 'Okuyacaklarım rafına'],
     ['read', '✅', 'Okudum', 'Okuduklarım rafına; bitiş tarihi bugün'],
     ['library', '🏠', 'Kütüphaneme taşı', 'Kütüphanem\'de durur, ana sayfadan kalkar'],
     ['fav', '💎', 'Seçkin Kitaplar\'a taşı', 'Seçkin\'de durur, ana sayfadan kalkar'],
@@ -306,12 +307,12 @@ function renderHome(tab = 'all') {
   const cntToread = all0.filter((b) => (b.status || 'okunacak') === 'okunacak').length;
   const cntRead = all0.filter((b) => b.status === 'bitti').length;
   h += XT.timerBannerHtml();
-  h += `<div class="counters"><a href="#/books/reading"><b>${cntReading}</b><span>📖 Okuyorum</span></a><a href="#/books/toread"><b>${cntToread}</b><span>🕮 Okuyacağım</span></a><a href="#/books/read"><b>${cntRead}</b><span>✅ Okudum</span></a></div>`;
+  h += `<div class="counters"><a href="#/books/reading"><b>${cntReading}</b><span>📖 Okuyorum</span></a><a href="#/books/toread"><b>${cntToread}</b><span>🔖 Okuyacağım</span></a><a href="#/books/read"><b>${cntRead}</b><span>✅ Okudum</span></a></div>`;
   h += XT.goalHtml() + XT.dailyQuoteHtml(quoteCard);
   const onHome = bs.filter((b) => !b.hideHome);
   const groups = [
     ['reading', '📖 Okumakta olduklarım', onHome.filter((b) => b.status === 'okunuyor').sort((a, b) => (b.lastReadAt || b.updatedAt || '').localeCompare(a.lastReadAt || a.updatedAt || ''))],
-    ['toread', '🕮 Okuyacaklarım', onHome.filter((b) => (b.status || 'okunacak') === 'okunacak').sort((a, b) => (a.toReadOrder ?? 1e9) - (b.toReadOrder ?? 1e9) || (b.updatedAt || '').localeCompare(a.updatedAt || ''))],
+    ['toread', '🔖 Okuyacaklarım', onHome.filter((b) => (b.status || 'okunacak') === 'okunacak').sort((a, b) => (a.toReadOrder ?? 1e9) - (b.toReadOrder ?? 1e9) || (b.updatedAt || '').localeCompare(a.updatedAt || ''))],
     ['read', '✅ Okuduklarım', onHome.filter((b) => b.status === 'bitti').sort((a, b) => (b.endDate || '').localeCompare(a.endDate || ''))],
   ];
   if (!onHome.length) h += `<div class="empty small"><div class="e">📖</div><h3>Ana sayfanız boş</h3><p>Bir kitabı <b>Okunacak</b> ya da <b>Okunuyor</b> olarak işaretleyince burada görünür.</p></div>`;
@@ -353,7 +354,7 @@ function renderBook(id) {
       <div class="row-actions" style="margin:8px 0 0">${b.status === 'none' ? `<button class="btn sm" data-act="start-reading" data-id="${b.id}">📖 Okumaya başla</button>` : ''}${!b.fileId && b.kind !== 'article' && b.status !== 'bitti' ? (XT.timer() && XT.timer().bookId === b.id ? '<button class="btn sm teal" data-act="timer-stop">⏹ Okumayı bitir</button>' : '<button class="btn sm" data-act="timer-start" data-id="' + b.id + '">⏱️ Okumaya başla (süre tut)</button>') : ''}</div>${XT.bookBadges(b) ? `<div class="flag-row">${XT.bookBadges(b)}</div>` : ''}
       ${b.fileId ? `<a class="btn primary sm mt" href="#/read/${b.id}">📖 ${b.readPos ? 'Okumaya devam et' : 'Oku'}${b.readPos && (b.readPos.pdfPage || b.readPos.page) ? ` · s. ${b.readPos.pdfPage || b.readPos.page}` : ''}</a>` : ''}
       ${b.pages ? `<div class="progress"><i style="width:${pct}%"></i></div><div class="small muted">${b.currentPage || 0} / ${b.pages} sayfa</div>` : ''}
-    </div></div>
+    </div></div>${BI.stripHtml(b)}
     <div class="tabs">
       <button class="tab ${tab === 'quotes' ? 'active' : ''}" data-act="tab" data-tab="quotes">✍️ Alıntılar<span class="c">${qs.length}</span></button>
       <button class="tab ${tab === 'toc' ? 'active' : ''}" data-act="tab" data-tab="toc">📑 İçindekiler${b.toc && b.toc.length ? `<span class="c">${b.toc.length}</span>` : ''}</button>
@@ -367,6 +368,7 @@ function renderBook(id) {
   h += `<button class="fab" data-act="add-quote" data-book="${id}">＋ Alıntı</button>`;
   view.innerHTML = h;
   view.dataset.book = id;
+  BI.hydrate(view);
   bindInfoTab(b);
   const ss = $('#q-sort');
   if (ss) ss.onchange = () => { quoteSort[id] = ss.value; rerender(); };
@@ -431,7 +433,7 @@ function bookInfoTab(b) {
     </div>
     ${b.kind !== 'article' ? XT.reviewHtml(b) + (b.status === 'bitti' && !b.review ? `<button class="btn block" data-act="book-review" data-id="${b.id}">📝 Değerlendirmemi yaz</button>` : '') + XT.bookExtrasCard(b) : ''}
     <div class="card"><dl class="info-list">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      ${b.description ? `<p class="mt small"><b>Tanıtım:</b> ${esc(b.description)}</p>` : ''}
+      ${b.description ? `<p class="mt small" style="white-space:pre-line"><b>📖 Tanıtım / arka kapak yazısı:</b><br>${esc(b.description)}</p>` : ''}
       ${b.notes ? `<p class="mt">${esc(b.notes)}</p>` : ''}</div>
     ${b.kind !== 'article' ? `<div class="card"><b>📚 Listeler</b><p class="hint">Kitabın hangi listelerde görüneceğini seçin.</p>
       ${[['owned', '🏠 Kütüphanemde var'], ['wish', '🛒 Satın almak istiyorum'], ['favorite', '💎 Seçkin (hayatıma dokundu)'], ['private', '🔒 Özel kitap (PIN ile kilitli bölümde)']].map(([k, l]) => `<label class="check"><input type="checkbox" data-flag="${k}" ${b[k] ? 'checked' : ''}> ${l}</label>`).join('')}
@@ -501,6 +503,8 @@ async function receiveShared() {
   const got = [];
   if (data) {
     const p = Scan.parseShared(data);
+    const raw = String(data.text || '');
+    if (!p.url && (raw.split(/\n/).filter((l) => l.trim()).length >= 2 || raw.length > 120)) { d.lensText = raw.slice(0, 8000); got.push('text'); p.title = ''; p.author = ''; }
     const setF = (k, v) => { if (v && !String(d.fields[k] || '').trim()) { d.fields[k] = v; got.push(k); } };
     setF('title', p.title); setF('author', p.author); setF('isbn', p.isbn);
     if (p.url && !String(d.fields.notes || '').includes(p.url)) { d.fields.notes = `${d.fields.notes ? d.fields.notes + '\n' : ''}Bağlantı: ${p.url}`; got.push('url'); }
@@ -526,6 +530,7 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
       <div class="or"><span>ya da ISBN'i yazın</span></div>
       <div style="display:flex;gap:8px"><input class="input" name="isbn" placeholder="ISBN (ör. 9789750719387)" value="${v('isbn')}" inputmode="numeric" style="flex:1"><button type="button" class="btn sun" data-act="isbn-lookup">🔍 Bul</button></div>
       <div id="lookup-msg"></div>
+      <button type="button" class="btn sm ghost block mt" data-act="ocr">🔤 Fotoğraftan oku / metin yapıştır</button>
     </div>
     <div class="card">
       <label class="field"><span>Kitap adı *</span><input name="title" required value="${v('title')}"></label>
@@ -538,7 +543,7 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
       <label class="field"><span>Baskı</span><input name="edition" inputmode="numeric" value="${v('edition')}" placeholder="ör. 5"></label>
       <label class="field"><span>Sayfa sayısı</span><input name="pages" inputmode="numeric" value="${v('pages')}"></label></div>
       <label class="field"><span>Tür (yayın bilgisi)</span><input name="categories" value="${v('categories')}" placeholder="ör. Roman, Deneme"></label>
-      <label class="field"><span>Tanıtım yazısı</span><textarea name="description" rows="3">${v('description')}</textarea></label>
+      <label class="field"><span>📖 Tanıtım / arka kapak yazısı</span><textarea name="description" rows="4" placeholder="Arka kapaktaki tanıtım yazısını buraya yazın ya da yapıştırın">${v('description')}</textarea></label>
       <label class="check"><input type="checkbox" name="isNovel" ${b.isNovel ? 'checked' : ''}> Roman / öykü (içindekiler gerekmez)</label>
     </div>
     <div class="card">
@@ -548,6 +553,7 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
       <label class="field"><span>Bitiş tarihi</span><input type="date" name="endDate" value="${v('endDate')}"></label></div>
       <div style="display:flex;gap:12px;align-items:center"><div id="cover-prev" style="width:70px">${b.title || b.cover ? coverHtml({ title: b.title || '?', cover: b.cover }) : ''}</div>
       <div><button type="button" class="btn sm" data-act="cover-pick">🖼️ Kapak görseli</button> <button type="button" class="btn sm ghost" data-act="cover-remove" ${b.cover ? '' : 'hidden'}>Kaldır</button></div></div>
+      <div class="field mt"><span>Arka kapak ve diğer görseller</span><div id="bimg-box"></div></div>
       <label class="field mt"><span>Kitap hakkında notum</span><textarea name="notes" rows="2">${v('notes')}</textarea></label>
     </div>
     <div class="card"><b>📚 Bölümler ve kategoriler</b>
@@ -564,6 +570,7 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
   let removeFile = false;
   let status = b.status || 'okunacak';
   let cover = b.cover || '';
+  const imgs = BI.formSection($('#bimg-box'), b);
   let statusTouched = !!id;
   const setStatus = (st) => { status = st; form.querySelectorAll('#form-st button').forEach((x) => x.classList.toggle('on', x.dataset.st === st)); };
   // Yeni kitapta bir bölüm kutusu işaretlenince (ya da dosya seçilince) kitap okuma listesine düşmesin: Durum "Listede değil"
@@ -598,13 +605,17 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
       Object.entries(dr.fields || {}).forEach(([k, val]) => { if (form[k] && typeof val === 'string') form[k].value = val; });
       if (dr.cover && /^data:image\/(jpeg|png|webp);base64,/.test(dr.cover)) { cover = dr.cover; $('#cover-prev').innerHTML = coverHtml({ title: form.title.value || '?', cover }); $('[data-act="cover-remove"]').hidden = false; }
       const n = dr.sharedNote || [];
-      const L = { title: 'kitap adı', author: 'yazar', isbn: 'ISBN', url: 'bağlantı (notlara)', cover: 'kapak resmi' };
+      const L = { title: 'kitap adı', author: 'yazar', isbn: 'ISBN', url: 'bağlantı (notlara)', cover: 'kapak resmi', text: 'metin (satırlardan seçin)' };
       $('#lookup-msg').innerHTML = `<div class="banner teal small mt txt">📥 ${n.length ? `Paylaşılan bilgiler eklendi: <b>${n.map((k) => esc(L[k] || k)).join(', ')}</b>. Lütfen kontrol edin.` : 'Taslak geri yüklendi.'}${n.includes('cover') ? '' : '<br>Kapak için: sitedeki kapak resmine parmağınızı basılı tutun → <b>Resmi paylaş</b> → <b>Kitap & Notlarım</b>.'}</div>`;
-      writeDraft({ ...dr, sharedNote: [] });
+      writeDraft({ ...dr, sharedNote: [], lensText: '' });
+      if (dr.lensText && typeof dr.lensText === 'string') setTimeout(() => import('./ocr.js?v=3.6.2').then((OCR) => OCR.openOcr({ sources: imgs.sources(), onPick: ocrPick, text: dr.lensText })), 300);
     } else if (!fromDraft) clearDraft();
     form.addEventListener('input', saveDraft);
     form.addEventListener('click', (e) => { if (e.target.closest('a[target="_blank"]')) saveDraft(); }, true);
   }
+  // Tamamı büyük harfle okunan ad/yazar/yayınevi Türkçe kurallarıyla düzeltilir: "KENDİNİ UNUTMA" → "Kendini Unutma"
+  const titleCase = (t) => (t === t.toLocaleUpperCase('tr') && /\p{Lu}{2}/u.test(t) ? t.toLocaleLowerCase('tr').replace(/(^|[\s(“"'-])(\p{Ll})/gu, (m, a, c) => a + c.toLocaleUpperCase('tr')) : t);
+  const ocrPick = (k, t) => { if (!form[k]) return; form[k].value = k === 'isbn' || k === 'description' ? t : titleCase(t.slice(0, 200)); saveDraft(); };
   const msg = (html, cls = 'teal') => { $('#lookup-msg').innerHTML = html ? `<div class="banner ${cls} small mt txt">${html}</div>` : ''; };
   const dupCheck = (isbn) => {
     const c = Scan.cleanIsbn(isbn);
@@ -650,6 +661,10 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
       if (f) setCover(await fileToDataUrl(f, 480, 0.85));
     }
     if (a === 'cover-remove') setCover('');
+    if (a === 'ocr') {
+      const OCR = await import('./ocr.js?v=3.6.2');
+      OCR.openOcr({ sources: imgs.sources(), onPick: ocrPick });
+    }
     if (a === 'ebook-pick') {
       const [f] = await pickFiles({ accept: '.pdf,.docx,.txt,.epub,.md,application/pdf,application/epub+zip,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
       if (!f) return;
@@ -667,13 +682,15 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(form);
-    const isNew = !b.id;
+    const isNew = !DB.S.books.get(b.id || '');
     [...BOOK_FIELDS, 'startDate', 'endDate', 'notes'].forEach((k) => { b[k] = String(fd.get(k) || '').trim(); });
     b.pages = parseInt(fd.get('pages'), 10) || '';
     b.isNovel = !!fd.get('isNovel');
     b.status = status;
     b.cover = cover;
     if (!b.title) { toast('Kitap adı gerekli'); form.title.focus(); return; }
+    if (!b.id) b.id = DB.uid();
+    b.images = await imgs.save(b.id);
     ['owned', 'wish', 'favorite', 'private'].forEach((k) => { b[k] = !!fd.get(k); });
     if (b.owned) b.wish = false;
     b.topics = topicSel.get();
@@ -1248,6 +1265,7 @@ async function shareApp() {
 
 // ================= Olaylar =================
 const ACTIONS = {
+  'bimg-view': (el) => { const b = DB.getBookRaw(el.dataset.id); if (b) BI.view(b, parseInt(el.dataset.i, 10) || 0); },
   ...THOUGHT_ACTIONS,
   ...JOURNAL_ACTIONS,
   ...NOTE_ACTIONS,
@@ -1340,7 +1358,7 @@ const ACTIONS = {
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el || !ACTIONS[el.dataset.act]) return;
-  if (el.closest('#book-form') && ['scan', 'isbn-lookup', 'cover-pick', 'cover-remove'].includes(el.dataset.act)) return;
+  if (el.closest('#book-form') && ['scan', 'isbn-lookup', 'cover-pick', 'cover-remove', 'ocr'].includes(el.dataset.act)) return;
   ACTIONS[el.dataset.act](el, e);
 });
 
@@ -1416,6 +1434,7 @@ async function start() {
   route();
   setupServiceWorker();
   // 3.6: günlük fotoğraflarını ayrı depoya taşı (açılışı hızlandırır; bir kez çalışır, sonra boşa döner)
+  setTimeout(() => { BI.sweep().catch(() => {}); }, 4000);
   setTimeout(() => { migratePhotos().then((n) => { if (n && location.hash.startsWith('#/journal')) rerender(); }).catch(() => {}); }, 1500);
   let updated = false;
   try { updated = sessionStorage.getItem('kn-updated') === '1'; sessionStorage.removeItem('kn-updated'); } catch (e) { /* yok say */ }
