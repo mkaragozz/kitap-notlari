@@ -246,7 +246,7 @@ export async function lookupIsbn(isbn) {
 }
 
 // ---- ISBN hafızası: elle girilen bilgiler cihazda (ve yedekte) saklanır ----
-const MEMO_FIELDS = ['title', 'subtitle', 'author', 'translator', 'publisher', 'city', 'year', 'edition', 'pages', 'categories', 'description', 'backText', 'cover'];
+const MEMO_FIELDS = ['title', 'subtitle', 'author', 'translator', 'publisher', 'city', 'year', 'edition', 'pages', 'categories', 'description', 'cover'];
 function localInfo(isbn) {
   const m = DB.getIsbnMemo(isbn);
   const b = DB.books().filter((x) => x.isbn && cleanIsbn(x.isbn) === isbn).sort((x, y) => (y.updatedAt || '').localeCompare(x.updatedAt || ''))[0];

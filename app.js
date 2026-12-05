@@ -433,8 +433,7 @@ function bookInfoTab(b) {
     </div>
     ${b.kind !== 'article' ? XT.reviewHtml(b) + (b.status === 'bitti' && !b.review ? `<button class="btn block" data-act="book-review" data-id="${b.id}">📝 Değerlendirmemi yaz</button>` : '') + XT.bookExtrasCard(b) : ''}
     <div class="card"><dl class="info-list">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      ${b.description ? `<p class="mt small"><b>Tanıtım:</b> ${esc(b.description)}</p>` : ''}
-      ${b.backText ? `<p class="mt small" style="white-space:pre-line"><b>📖 Arka kapak yazısı:</b><br>${esc(b.backText)}</p>` : ''}
+      ${b.description ? `<p class="mt small" style="white-space:pre-line"><b>📖 Tanıtım / arka kapak yazısı:</b><br>${esc(b.description)}</p>` : ''}
       ${b.notes ? `<p class="mt">${esc(b.notes)}</p>` : ''}</div>
     ${b.kind !== 'article' ? `<div class="card"><b>📚 Listeler</b><p class="hint">Kitabın hangi listelerde görüneceğini seçin.</p>
       ${[['owned', '🏠 Kütüphanemde var'], ['wish', '🛒 Satın almak istiyorum'], ['favorite', '💎 Seçkin (hayatıma dokundu)'], ['private', '🔒 Özel kitap (PIN ile kilitli bölümde)']].map(([k, l]) => `<label class="check"><input type="checkbox" data-flag="${k}" ${b[k] ? 'checked' : ''}> ${l}</label>`).join('')}
@@ -481,7 +480,7 @@ function bindInfoTab(b) {
 }
 
 // ================= Kitap formu =================
-const BOOK_FIELDS = ['title', 'subtitle', 'author', 'translator', 'publisher', 'city', 'year', 'edition', 'pages', 'isbn', 'categories', 'description', 'backText'];
+const BOOK_FIELDS = ['title', 'subtitle', 'author', 'translator', 'publisher', 'city', 'year', 'edition', 'pages', 'isbn', 'categories', 'description'];
 
 // ---- Yeni kitap taslağı: arama sitesine gidip "Paylaş" ile dönünce form kaybolmasın ----
 const DRAFT_KEY = 'kn-book-draft';
@@ -544,8 +543,7 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
       <label class="field"><span>Baskı</span><input name="edition" inputmode="numeric" value="${v('edition')}" placeholder="ör. 5"></label>
       <label class="field"><span>Sayfa sayısı</span><input name="pages" inputmode="numeric" value="${v('pages')}"></label></div>
       <label class="field"><span>Tür (yayın bilgisi)</span><input name="categories" value="${v('categories')}" placeholder="ör. Roman, Deneme"></label>
-      <label class="field"><span>Tanıtım yazısı</span><textarea name="description" rows="3">${v('description')}</textarea></label>
-      <label class="field"><span>📖 Arka kapak yazısı</span><textarea name="backText" rows="4" placeholder="Arka kapaktaki tanıtım yazısını buraya yazın ya da yapıştırın">${v('backText')}</textarea></label>
+      <label class="field"><span>📖 Tanıtım / arka kapak yazısı</span><textarea name="description" rows="4" placeholder="Arka kapaktaki tanıtım yazısını buraya yazın ya da yapıştırın">${v('description')}</textarea></label>
       <label class="check"><input type="checkbox" name="isNovel" ${b.isNovel ? 'checked' : ''}> Roman / öykü (içindekiler gerekmez)</label>
     </div>
     <div class="card">
@@ -617,7 +615,7 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
   }
   // Tamamı büyük harfle okunan ad/yazar/yayınevi Türkçe kurallarıyla düzeltilir: "KENDİNİ UNUTMA" → "Kendini Unutma"
   const titleCase = (t) => (t === t.toLocaleUpperCase('tr') && /\p{Lu}{2}/u.test(t) ? t.toLocaleLowerCase('tr').replace(/(^|[\s(“"'-])(\p{Ll})/gu, (m, a, c) => a + c.toLocaleUpperCase('tr')) : t);
-  const ocrPick = (k, t) => { if (!form[k]) return; form[k].value = k === 'isbn' || k === 'backText' ? t : titleCase(t.slice(0, 200)); saveDraft(); };
+  const ocrPick = (k, t) => { if (!form[k]) return; form[k].value = k === 'isbn' || k === 'description' ? t : titleCase(t.slice(0, 200)); saveDraft(); };
   const msg = (html, cls = 'teal') => { $('#lookup-msg').innerHTML = html ? `<div class="banner ${cls} small mt txt">${html}</div>` : ''; };
   const dupCheck = (isbn) => {
     const c = Scan.cleanIsbn(isbn);
