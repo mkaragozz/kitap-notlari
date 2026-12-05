@@ -1,8 +1,8 @@
 // 3.6 eklentileri: yazar sayfası, bugünün alıntısı, kitap ayrıntıları (ödünç, raf, seri/cilt, öneren, fiyat),
 // kitap bitince değerlendirme, bitirme tarihi hesaplayıcı, okuma hedefi + seri, kâğıt kitap zamanlayıcısı.
 // Hepsi telefonda, internetsiz; ücret gerektiren hiçbir şey yok.
-import * as DB from './db.js?v=3.6.2';
-import { $, esc, view, toast, openSheet, closeSheet, go, rerender, today, fmtDate, parseDate, addDays, norm, highlight, starsBadge } from './ui.js?v=3.6.2';
+import * as DB from './db.js?v=3.6.3';
+import { $, esc, view, toast, openSheet, closeSheet, go, rerender, today, fmtDate, parseDate, addDays, norm, highlight, starsBadge } from './ui.js?v=3.6.3';
 
 const daysBetween = (a, b) => Math.round((parseDate(b) - parseDate(a)) / 864e5);
 const tl = (n) => (n == null || n === '' || isNaN(n) ? '' : Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ₺');
