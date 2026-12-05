@@ -5,6 +5,12 @@ Durum: **Tüm aşamalar tamamlandı (sürüm 3.1).** Bekleyen tek konu: Play Sto
 3.1'de eklenenler: ayrı kitap bölümleri (Kütüphanem, Satın Alınacaklar, Seçkin, Özel Kitaplar, E-kitaplar), derli toplu görünüm, Özel E-kitaplarım ve Özel Makalelerim, her bölümde kategori ekleme, ana sayfada sayaçlar ve kitap taşıma, Raporlar (okuma, Pareto, Günlük/Düşünce/Blog istatistikleri, PDF), okuyucuda "Alıntılarıma aktar" ve otomatik kaynak/dipnot.
 Uygulama adı "Kitap & Notlarım" olarak değiştirildi.
 
+## Sonraki sürüm için notlar (05.12.2026)
+- **Metin kutularına “📋 Yapıştır” düğmesi:** Kitap formundaki *Tanıtım / arka kapak yazısı* (ve gerekirse ad, yazar)
+  kutusunun yanında tek dokunuşla panodaki metni yapıştıran düğme. Kullanıcı Google Lens'ten “Metin seç → Kopyala” ile
+  aldığı metni yapıştırıyor ve bunu en pratik yol olarak görüyor. Not: panoyu okuma tarayıcı izni ister
+  (`navigator.clipboard.readText`); izin verilmezse “basılı tut → Yapıştır” yönlendirmesi gösterilmeli.
+
 ## Verilen kararlar (23.11.2026)
 - **Seçkin Kitaplar:** En çok beğenilen, "hayatıma dokundu" denilen kitaplar.
 - **Tek kitap kaydı + işaretler:** Kitap bir kez kaydedilir; listeler işaretle çalışır (Kütüphanemde var,
