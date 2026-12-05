@@ -28,7 +28,11 @@ const STEP = { 'loading tesseract core': 'Tanıma motoru yükleniyor…', 'initi
 /** Okunan metinden satırlar (boş, tek harfli ve gürültü satırları atılır) */
 export function cleanLines(text) {
   return String(text || '').split(/\n+/).map((l) => l.replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}"“'(]+|[^\p{L}\p{N}.!?"”')]+$/gu, '').trim())
-    .filter((l) => l.length >= 2 && (l.match(/[\p{L}\p{N}]/gu) || []).length >= Math.max(2, l.length * 0.6)).slice(0, 40);
+    .filter((l) => l.length >= 2 && (l.match(/[\p{L}\p{N}]/gu) || []).length >= Math.max(2, l.length * 0.6)).slice(0, 60);
+}
+/** Satır sonlarında bölünmüş paragrafı birleştir (tire ile bölünen kelimeler dahil) */
+export function reflow(text) {
+  return String(text || '').replace(/\r/g, '').replace(/-\n(?=\p{Ll})/gu, '').replace(/([^\n])\n(?!\n)/g, '$1 ').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 5000);
 }
 export function findIsbn(text) {
   const m = String(text || '').replace(/[\s-]/g, '').match(/97[89]\d{10}/);
@@ -39,12 +43,13 @@ export function findIsbn(text) {
  * Yazı okuma penceresi.
  * sources: formdaki görseller [{ label, thumb, get() }]; onPick(alan, metin): 'title' | 'author' | 'publisher' | 'isbn'
  */
-export function openOcr({ sources = [], onPick }) {
+export function openOcr({ sources = [], onPick, text = '' }) {
   let img = null, sel = null, scale = 1;
   const s = openSheet({
-    title: '🔤 Fotoğraftan oku (deneme)', wide: true,
-    body: `<p class="hint" style="margin-top:0">Kapak ya da arka kapak fotoğrafı seçin. Parmağınızla <b>kitap adının olduğu satırı çerçeveleyip</b> <b>Oku</b>'ya basın; sonra yazar satırı için tekrarlayın. Satır satır çerçevelemek en iyi sonucu verir. Okunan satırlardan hangisinin kitap adı, hangisinin yazar olduğunu siz seçersiniz. Süslü kapak yazıları yanlış okunabilir; sonucu mutlaka kontrol edin.</p>
-      <div class="row-actions" style="margin:0"><button type="button" class="btn sm" data-o="cam">📷 Fotoğraf çek</button><button type="button" class="btn sm" data-o="gal">🖼️ Galeriden</button></div>
+    title: '🔤 Fotoğraftan ya da metinden doldur', wide: true,
+    body: `<p class="hint" style="margin-top:0">Kapak ya da arka kapak fotoğrafı seçin. Parmağınızla <b>kitap adının olduğu satırı çerçeveleyip</b> <b>Oku</b>'ya basın; sonra yazar satırı için tekrarlayın. Satır satır çerçevelemek en iyi sonucu verir. Okunan satırlardan hangisinin kitap adı, hangisinin yazar olduğunu siz seçersiniz. Google Lens'ten kopyaladığınız metni de <b>📋 Metin yapıştır</b> ile ekleyebilirsiniz. Süslü kapak yazıları yanlış okunabilir; sonucu mutlaka kontrol edin.</p>
+      <div class="row-actions" style="margin:0"><button type="button" class="btn sm" data-o="cam">📷 Fotoğraf çek</button><button type="button" class="btn sm" data-o="gal">🖼️ Galeriden</button><button type="button" class="btn sm" data-o="paste">📋 Metin yapıştır</button></div>
+      <div data-o="pastebox" hidden><textarea class="input mt" rows="6" data-o="ptext" placeholder="Google Lens'te ya da başka bir yerde kopyaladığınız metni buraya yapıştırın (parmağınızı basılı tutun → Yapıştır)"></textarea><button type="button" class="btn sm primary mt" data-o="split">↓ Satırlara ayır</button></div>
       ${sources.length ? `<div class="small muted mt">ya da bu kitabın görsellerinden:</div><div class="bimg-strip">${sources.map((x, i) => `<button type="button" class="bimg" data-o="src" data-i="${i}"><img ${x.thumb ? `src="${esc(x.thumb)}"` : `data-bimg="${esc(x.id || '')}" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="`} alt=""><small>${esc(x.label)}</small></button>`).join('')}</div>` : ''}
       <div data-o="pick" hidden><canvas class="ocr-cv"></canvas><div class="row-actions" style="margin:6px 0 0"><button type="button" class="btn sm ghost" data-o="clear">Çerçeveyi kaldır</button><button type="button" class="btn sm primary" data-o="go">🔤 Oku</button></div></div>
       <div data-o="busy" hidden><div class="small" data-o="busy-t">Hazırlanıyor…</div><div class="progress"><i data-o="bar" style="width:0%"></i></div><div class="hint">İlk kullanımda tanıma dosyaları indirilir (yaklaşık 6 MB); sonraki okumalar internetsiz ve daha hızlıdır.</div></div>
@@ -94,11 +99,14 @@ export function openOcr({ sources = [], onPick }) {
     return new Promise((ok) => c.toBlob((b) => ok(b), 'image/png'));
   };
   const progress = (m) => { q('busy-t').textContent = (STEP[m.status] || 'Çalışıyor…') + (m.progress ? ' %' + Math.round(m.progress * 100) : ''); q('bar').style.width = Math.round((m.progress || 0) * 100) + '%'; };
+  let lastText = '';
   const showResult = (text) => {
+    lastText = String(text || '');
     const lines = cleanLines(text), isbn = findIsbn(text);
     const out = q('out');
     out.innerHTML = lines.length || isbn
       ? `<div class="small muted mt">Okunan satırlar — doğru olanın yanındaki düğmeye dokunun (birden çok satır seçerseniz birleştirilir):</div>
+        ${lines.length >= 3 ? '<button type="button" class="btn sm mt" data-f="description" data-t="">📄 Tüm metni “Tanıtım yazısı”na koy</button>' : ''}
         ${isbn ? `<div class="ocr-line"><span>ISBN ${esc(isbn)}</span><button type="button" class="btn sm" data-f="isbn" data-t="${esc(isbn)}">ISBN</button></div>` : ''}
         ${lines.map((l) => `<div class="ocr-line"><span>${esc(l)}</span><button type="button" class="btn sm" data-f="title" data-t="${esc(l)}">Ad</button><button type="button" class="btn sm" data-f="author" data-t="${esc(l)}">Yazar</button><button type="button" class="btn sm ghost" data-f="publisher" data-t="${esc(l)}">Yayınevi</button></div>`).join('')}`
       : '<div class="banner sun small mt txt">Okunabilir yazı bulunamadı. Yazının olduğu yeri parmağınızla çerçeveleyip yeniden deneyin ya da daha net, düz bir fotoğraf çekin.</div>';
@@ -109,6 +117,7 @@ export function openOcr({ sources = [], onPick }) {
     const f = e.target.closest('[data-f]');
     if (f) {
       const k = f.dataset.f, t = f.dataset.t;
+      if (k === 'description') { onPick(k, reflow(lastText)); f.classList.add('primary'); toast('Tanıtım yazısına eklendi ✓'); return; }
       const val = used[k] && k !== 'isbn' ? `${used[k]} ${t}` : t;
       used[k] = val; onPick(k, val);
       f.classList.add('primary'); toast(`${{ title: 'Kitap adı', author: 'Yazar', publisher: 'Yayınevi', isbn: 'ISBN' }[k]}: ${val}`);
@@ -119,6 +128,8 @@ export function openOcr({ sources = [], onPick }) {
     if (o === 'cam' || o === 'gal') { const [file] = await pickFiles({ capture: o === 'cam' }); if (file) useBlob(file); }
     if (o === 'src') { const src = sources[parseInt(x.dataset.i, 10)]; if (src) useBlob(await src.get()); }
     if (o === 'clear') { sel = null; draw(); }
+    if (o === 'paste') { q('pastebox').hidden = false; q('pick').hidden = true; q('ptext').focus(); }
+    if (o === 'split') { const t = q('ptext').value.slice(0, 8000); if (!t.trim()) { toast('Önce metni yapıştırın'); return; } showResult(t); }
     if (o === 'go') {
       q('pick').hidden = true; q('busy').hidden = false; q('out').hidden = true;
       try {
@@ -131,6 +142,7 @@ export function openOcr({ sources = [], onPick }) {
       } finally { q('busy').hidden = true; q('pick').hidden = false; }
     }
   });
+  if (text) { q('pastebox').hidden = false; q('ptext').value = String(text).slice(0, 8000); showResult(q('ptext').value); }
   return s;
 }
 

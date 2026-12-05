@@ -29,7 +29,7 @@ async function receiveShare(req) {
   try {
     const fd = await req.formData();
     const c = await caches.open(SHARE);
-    const s = (k) => String(fd.get(k) || '').slice(0, 2000);
+    const s = (k) => String(fd.get(k) || '').slice(0, k === 'text' ? 8000 : 2000);
     await c.put('share-data', new Response(JSON.stringify({ title: s('title'), text: s('text'), url: s('url'), at: Date.now() }), { headers: { 'Content-Type': 'application/json' } }));
     const img = fd.get('image');
     if (img && typeof img === 'object' && /^image\//.test(img.type || '') && img.size < 15 * 1048576) await c.put('share-image', new Response(img, { headers: { 'Content-Type': img.type } }));

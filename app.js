@@ -503,6 +503,8 @@ async function receiveShared() {
   const got = [];
   if (data) {
     const p = Scan.parseShared(data);
+    const raw = String(data.text || '');
+    if (!p.url && (raw.split(/\n/).filter((l) => l.trim()).length >= 2 || raw.length > 120)) { d.lensText = raw.slice(0, 8000); got.push('text'); p.title = ''; p.author = ''; }
     const setF = (k, v) => { if (v && !String(d.fields[k] || '').trim()) { d.fields[k] = v; got.push(k); } };
     setF('title', p.title); setF('author', p.author); setF('isbn', p.isbn);
     if (p.url && !String(d.fields.notes || '').includes(p.url)) { d.fields.notes = `${d.fields.notes ? d.fields.notes + '\n' : ''}Bağlantı: ${p.url}`; got.push('url'); }
@@ -528,7 +530,7 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
       <div class="or"><span>ya da ISBN'i yazın</span></div>
       <div style="display:flex;gap:8px"><input class="input" name="isbn" placeholder="ISBN (ör. 9789750719387)" value="${v('isbn')}" inputmode="numeric" style="flex:1"><button type="button" class="btn sun" data-act="isbn-lookup">🔍 Bul</button></div>
       <div id="lookup-msg"></div>
-      <button type="button" class="btn sm ghost block mt" data-act="ocr">🔤 Fotoğraftan oku (deneme)</button>
+      <button type="button" class="btn sm ghost block mt" data-act="ocr">🔤 Fotoğraftan oku / metin yapıştır</button>
     </div>
     <div class="card">
       <label class="field"><span>Kitap adı *</span><input name="title" required value="${v('title')}"></label>
@@ -603,13 +605,17 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
       Object.entries(dr.fields || {}).forEach(([k, val]) => { if (form[k] && typeof val === 'string') form[k].value = val; });
       if (dr.cover && /^data:image\/(jpeg|png|webp);base64,/.test(dr.cover)) { cover = dr.cover; $('#cover-prev').innerHTML = coverHtml({ title: form.title.value || '?', cover }); $('[data-act="cover-remove"]').hidden = false; }
       const n = dr.sharedNote || [];
-      const L = { title: 'kitap adı', author: 'yazar', isbn: 'ISBN', url: 'bağlantı (notlara)', cover: 'kapak resmi' };
+      const L = { title: 'kitap adı', author: 'yazar', isbn: 'ISBN', url: 'bağlantı (notlara)', cover: 'kapak resmi', text: 'metin (satırlardan seçin)' };
       $('#lookup-msg').innerHTML = `<div class="banner teal small mt txt">📥 ${n.length ? `Paylaşılan bilgiler eklendi: <b>${n.map((k) => esc(L[k] || k)).join(', ')}</b>. Lütfen kontrol edin.` : 'Taslak geri yüklendi.'}${n.includes('cover') ? '' : '<br>Kapak için: sitedeki kapak resmine parmağınızı basılı tutun → <b>Resmi paylaş</b> → <b>Kitap & Notlarım</b>.'}</div>`;
-      writeDraft({ ...dr, sharedNote: [] });
+      writeDraft({ ...dr, sharedNote: [], lensText: '' });
+      if (dr.lensText && typeof dr.lensText === 'string') setTimeout(() => import('./ocr.js?v=3.6.2').then((OCR) => OCR.openOcr({ sources: imgs.sources(), onPick: ocrPick, text: dr.lensText })), 300);
     } else if (!fromDraft) clearDraft();
     form.addEventListener('input', saveDraft);
     form.addEventListener('click', (e) => { if (e.target.closest('a[target="_blank"]')) saveDraft(); }, true);
   }
+  // Tamamı büyük harfle okunan ad/yazar/yayınevi Türkçe kurallarıyla düzeltilir: "KENDİNİ UNUTMA" → "Kendini Unutma"
+  const titleCase = (t) => (t === t.toLocaleUpperCase('tr') && /\p{Lu}{2}/u.test(t) ? t.toLocaleLowerCase('tr').replace(/(^|[\s(“"'-])(\p{Ll})/gu, (m, a, c) => a + c.toLocaleUpperCase('tr')) : t);
+  const ocrPick = (k, t) => { if (!form[k]) return; form[k].value = k === 'isbn' || k === 'description' ? t : titleCase(t.slice(0, 200)); saveDraft(); };
   const msg = (html, cls = 'teal') => { $('#lookup-msg').innerHTML = html ? `<div class="banner ${cls} small mt txt">${html}</div>` : ''; };
   const dupCheck = (isbn) => {
     const c = Scan.cleanIsbn(isbn);
@@ -657,7 +663,7 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
     if (a === 'cover-remove') setCover('');
     if (a === 'ocr') {
       const OCR = await import('./ocr.js?v=3.6.2');
-      OCR.openOcr({ sources: imgs.sources(), onPick: (k, t) => { if (form[k]) { form[k].value = k === 'isbn' ? t : t.slice(0, 200); saveDraft(); } } });
+      OCR.openOcr({ sources: imgs.sources(), onPick: ocrPick });
     }
     if (a === 'ebook-pick') {
       const [f] = await pickFiles({ accept: '.pdf,.docx,.txt,.epub,.md,application/pdf,application/epub+zip,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
