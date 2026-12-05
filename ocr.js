@@ -1,7 +1,7 @@
 // 🔤 Fotoğraftan yazı okuma (deneme): Tesseract.js 7 + Türkçe tanıma verisi, tamamen telefonda çalışır.
 // Hiçbir fotoğraf ya da yazı sunucuya gönderilmez. Dosyalar (~6 MB) ilk kullanımda bu siteden indirilir,
 // sonra internetsiz de çalışır. Okunan satırlar gösterilir; kullanıcı hangisinin ad / yazar olduğunu seçer.
-import { $, esc, toast, openSheet, pickFiles, loadImage } from './ui.js?v=3.6.2';
+import { $, esc, toast, openSheet, pickFiles, loadImage } from './ui.js?v=3.6.3';
 
 const BASE = () => new URL('lib/ocr/', location.href).href;
 let libP = null, workerP = null;
@@ -51,12 +51,12 @@ export function openOcr({ sources = [], onPick, text = '' }) {
       <div class="row-actions" style="margin:0"><button type="button" class="btn sm" data-o="cam">📷 Fotoğraf çek</button><button type="button" class="btn sm" data-o="gal">🖼️ Galeriden</button><button type="button" class="btn sm" data-o="paste">📋 Metin yapıştır</button></div>
       <div data-o="pastebox" hidden><textarea class="input mt" rows="6" data-o="ptext" placeholder="Google Lens'te ya da başka bir yerde kopyaladığınız metni buraya yapıştırın (parmağınızı basılı tutun → Yapıştır)"></textarea><button type="button" class="btn sm primary mt" data-o="split">↓ Satırlara ayır</button></div>
       ${sources.length ? `<div class="small muted mt">ya da bu kitabın görsellerinden:</div><div class="bimg-strip">${sources.map((x, i) => `<button type="button" class="bimg" data-o="src" data-i="${i}"><img ${x.thumb ? `src="${esc(x.thumb)}"` : `data-bimg="${esc(x.id || '')}" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="`} alt=""><small>${esc(x.label)}</small></button>`).join('')}</div>` : ''}
-      <div data-o="pick" hidden><canvas class="ocr-cv"></canvas><div class="row-actions" style="margin:6px 0 0"><button type="button" class="btn sm ghost" data-o="clear">Çerçeveyi kaldır</button><button type="button" class="btn sm primary" data-o="go">🔤 Oku</button></div></div>
+      <div data-o="pick" hidden><div class="row-actions" style="margin:10px 0 0;align-items:center"><span class="small muted" style="flex:1">Parmağınızla yazının üstünde çerçeve çizin, sonra alttaki <b>🔤 Oku</b>'ya basın.</span><button type="button" class="btn sm ghost" data-o="clear">Çerçeveyi kaldır</button></div><canvas class="ocr-cv"></canvas></div>
       <div data-o="busy" hidden><div class="small" data-o="busy-t">Hazırlanıyor…</div><div class="progress"><i data-o="bar" style="width:0%"></i></div><div class="hint">İlk kullanımda tanıma dosyaları indirilir (yaklaşık 6 MB); sonraki okumalar internetsiz ve daha hızlıdır.</div></div>
       <div data-o="out" hidden></div>`,
-    foot: '<button class="btn" data-act="close-sheet">Kapat</button>',
+    foot: '<button class="btn" data-act="close-sheet">Kapat</button><button class="btn primary" data-o="go" hidden>🔤 Oku</button>',
   });
-  if (sources.length) import('./bookimg.js?v=3.6.2').then((m) => m.hydrate(s)).catch(() => {});
+  if (sources.length) import('./bookimg.js?v=3.6.3').then((m) => m.hydrate(s)).catch(() => {});
   const q = (k) => $(`[data-o="${k}"]`, s);
   const cv = q('pick').querySelector('canvas');
   const norm = (r) => ({ x: Math.min(r.x0, r.x1), y: Math.min(r.y0, r.y1), w: Math.abs(r.x1 - r.x0), h: Math.abs(r.y1 - r.y0) });
@@ -74,7 +74,7 @@ export function openOcr({ sources = [], onPick, text = '' }) {
     try { img = await loadImage(blob); } catch (e) { toast('Görsel açılamadı'); return; }
     sel = null; scale = Math.min(1, 1200 / Math.max(img.width, img.height));
     cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
-    draw(); q('pick').hidden = false; q('out').hidden = true;
+    draw(); q('pick').hidden = false; q('out').hidden = true; q('go').hidden = false;
     q('pick').scrollIntoView({ block: 'nearest' });
   };
   let down = false;
@@ -93,7 +93,9 @@ export function openOcr({ sources = [], onPick, text = '' }) {
       const d = x.getImageData(0, 0, c.width, c.height), a = d.data; let mn = 255, mx = 0;
       for (let i = 0; i < a.length; i += 4) { const v = 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2]; a[i] = v; if (v < mn) mn = v; if (v > mx) mx = v; }
       const k2 = 255 / Math.max(1, mx - mn);
-      for (let i = 0; i < a.length; i += 4) { const v = (a[i] - mn) * k2; a[i] = a[i + 1] = a[i + 2] = v; }
+      let sum = 0; for (let i = 0; i < a.length; i += 4) sum += (a[i] - mn) * k2;
+      const inv = sum / (a.length / 4) < 128; // koyu zemin üzerinde açık renk yazı: tersine çevir
+      for (let i = 0; i < a.length; i += 4) { let v = (a[i] - mn) * k2; if (inv) v = 255 - v; a[i] = a[i + 1] = a[i + 2] = v; }
       x.putImageData(d, 0, 0);
     }
     return new Promise((ok) => c.toBlob((b) => ok(b), 'image/png'));
@@ -128,10 +130,11 @@ export function openOcr({ sources = [], onPick, text = '' }) {
     if (o === 'cam' || o === 'gal') { const [file] = await pickFiles({ capture: o === 'cam' }); if (file) useBlob(file); }
     if (o === 'src') { const src = sources[parseInt(x.dataset.i, 10)]; if (src) useBlob(await src.get()); }
     if (o === 'clear') { sel = null; draw(); }
-    if (o === 'paste') { q('pastebox').hidden = false; q('pick').hidden = true; q('ptext').focus(); }
+    if (o === 'paste') { q('pastebox').hidden = false; q('pick').hidden = true; q('go').hidden = true; q('ptext').focus(); }
     if (o === 'split') { const t = q('ptext').value.slice(0, 8000); if (!t.trim()) { toast('Önce metni yapıştırın'); return; } showResult(t); }
     if (o === 'go') {
-      q('pick').hidden = true; q('busy').hidden = false; q('out').hidden = true;
+      if (!img || x.disabled) return;
+      x.disabled = true; q('pick').hidden = true; q('busy').hidden = false; q('out').hidden = true;
       try {
         const w = await getWorker(progress);
         const res = await w.recognize(await cropped());
@@ -139,7 +142,7 @@ export function openOcr({ sources = [], onPick, text = '' }) {
         showResult(res.data && res.data.text);
       } catch (err) {
         q('out').innerHTML = `<div class="banner coral small mt txt">⚠️ Okunamadı: ${esc(err && err.message ? err.message : String(err))}</div>`; q('out').hidden = false;
-      } finally { q('busy').hidden = true; q('pick').hidden = false; }
+      } finally { q('busy').hidden = true; q('pick').hidden = false; x.disabled = false; }
     }
   });
   if (text) { q('pastebox').hidden = false; q('ptext').value = String(text).slice(0, 8000); showResult(q('ptext').value); }

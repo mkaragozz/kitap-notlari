@@ -874,7 +874,7 @@ mark.hl.flash, .flash { animation: flash 1.8s; }
 .bimg-lbl { border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--violet); font: inherit; font-size: 11px; font-weight: 700; padding: 4px 2px; cursor: pointer; }
 .book-head + .bimg-strip { margin: -4px 0 12px; }
 .bimg-full img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 8px; }
-.ocr-cv { display: block; width: 100%; height: auto; margin-top: 10px; border-radius: 8px; touch-action: none; }
+.ocr-cv { display: block; max-width: 100%; max-height: 52vh; width: auto; height: auto; margin: 8px auto 0; border-radius: 8px; touch-action: none; }
 .ocr-line { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .ocr-line span { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .ocr-line .btn { padding: 6px 12px; }
