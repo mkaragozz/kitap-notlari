@@ -221,7 +221,7 @@ export const GUIDE = [
       <li><b>📖 Okuyucu:</b> 🔍 ile kitap içinde arayın, ⛶ ile çubukları gizleyip tam ekran okuyun.</li>
       <li><b>🕸️ Etiket haritası:</b> Etiketler sayfasında “Harita”ya geçin; birlikte kullanılan etiketler çizgiyle bağlanır.</li>
       <li><b>🎉 Yıl karnesi:</b> Raporlar sayfasının altında; yılın kitapları, süresi ve alıntıları tek sayfada.</li>
-      <li><b>🎨 Görünüm:</b> Ayarlar → Görünüm'den bütün uygulamanın yazı boyutunu ve 🌙 karanlık temayı seçin.</li>
+      <li><b>🎨 Görünüm:</b> Ayarlar → Görünüm'den bütün uygulamanın yazı boyutunu, bilgisayardaki <b>sol menünün yazı ve simge boyutunu</b> ve temayı (☀️ Açık, 🌗 Loş — açık ile koyu arası, 🌙 Koyu) seçin. Sol menü uzunsa fareyle ya da tekerlekle aşağı kaydırılır.</li>
       <li><b>🔎 Arama süzgeci:</b> Arama sonuçlarının üstündeki “⚙️ Süzgeç” ile türe (kitap, alıntı, not…) ve zamana göre daraltın.</li></ul>`,
   },
   {
