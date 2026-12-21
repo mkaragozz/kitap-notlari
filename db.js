@@ -26,7 +26,7 @@
 // Kitap işaretleri: owned (Kütüphanemde), wish (Satın alınacak), favorite (Seçkin), private (Özel),
 // status (okunuyor / okunacak / bitti = okudum), topics [konu id], toReadOrder, wishOrder, listStars.
 
-import * as C from './crypto.js?v=3.6.4';
+import * as C from './crypto.js?v=3.6.5';
 
 const DB_NAME = 'kitap-notlari';
 const DB_VERSION = 7;

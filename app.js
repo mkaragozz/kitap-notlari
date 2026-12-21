@@ -1,27 +1,27 @@
-import * as DB from './db.js?v=3.6.4';
-import * as EX from './export.js?v=3.6.4';
-import * as Lock from './lock.js?v=3.6.4';
-import * as Scan from './scanner.js?v=3.6.4';
+import * as DB from './db.js?v=3.6.5';
+import * as EX from './export.js?v=3.6.5';
+import * as Lock from './lock.js?v=3.6.5';
+import * as Scan from './scanner.js?v=3.6.5';
 import { $, $$, esc, view, nav, toast, openSheet, closeSheet, confirmDialog, modal, today, fmtDate, norm, highlight,
-  pickFiles, fileToDataUrl, copyText, starPickerHtml, bindStarPicker, longDate, fmtTime, addDays } from './ui.js?v=3.6.4';
+  pickFiles, fileToDataUrl, copyText, starPickerHtml, bindStarPicker, longDate, fmtTime, addDays } from './ui.js?v=3.6.5';
 import { pageNum, sortQuotes, allTags, quoteCard, thoughtCard, thoughtText, openRelated, starFilterHtml, applyStarFilter,
-  tagInputHtml, bindTagInput } from './cards.js?v=3.6.4';
-import { renderThoughts, renderThought, THOUGHT_ACTIONS, openThoughtEditor } from './thoughts.js?v=3.6.4';
-import { renderJournal, renderJournalCal, JOURNAL_ACTIONS, getPrompt, managePrompts, migratePhotos, clearPhotoCache } from './journal.js?v=3.6.4';
-import { renderNotes, renderNotebook, renderShopping, noteCard, nbIsOpen, NOTE_ACTIONS, openNbookEditor, openShopcatEditor, moveOrder, lockKey } from './notes.js?v=3.6.4';
-import { manageNotebooks as manageThoughtNotebooks } from './thoughts.js?v=3.6.4';
-import { GUIDE } from './guide.js?v=3.6.4';
-import { renderReports, REPORT_ACTIONS } from './reports.js?v=3.6.4';
-import { LISTS, SECTION_ROUTES, PRIVATE_LOCK, privateLockOf, listHref, inList, renderListTab, bindListTab, LIST_ACTIONS, topicChips, topicPickerHtml, bindTopicPicker, openTopicEditor } from './lists.js?v=3.6.4';
-import { renderReader, leaveReader, readerRefresh, hooks as readerHooks, readMeta, fileKind, KIND_LABEL, HL_COLORS, HL_NAMES, BG_PRESETS, FONTS, readerPrefs, autoFg } from './reader.js?v=3.6.4';
-import { renderArticles, renderArticleForm, ARTICLE_ACTIONS } from './articles.js?v=3.6.4';
-import { renderBlog, renderPost, renderPostEditor, BLOG_ACTIONS, postPlain } from './blog.js?v=3.6.4';
-import * as XT from './extras.js?v=3.6.4';
-import * as SEC from './secure.js?v=3.6.4';
-import * as MO from './more.js?v=3.6.4';
-import * as BI from './bookimg.js?v=3.6.4';
+  tagInputHtml, bindTagInput } from './cards.js?v=3.6.5';
+import { renderThoughts, renderThought, THOUGHT_ACTIONS, openThoughtEditor } from './thoughts.js?v=3.6.5';
+import { renderJournal, renderJournalCal, JOURNAL_ACTIONS, getPrompt, managePrompts, migratePhotos, clearPhotoCache } from './journal.js?v=3.6.5';
+import { renderNotes, renderNotebook, renderShopping, noteCard, nbIsOpen, NOTE_ACTIONS, openNbookEditor, openShopcatEditor, moveOrder, lockKey } from './notes.js?v=3.6.5';
+import { manageNotebooks as manageThoughtNotebooks } from './thoughts.js?v=3.6.5';
+import { GUIDE } from './guide.js?v=3.6.5';
+import { renderReports, REPORT_ACTIONS } from './reports.js?v=3.6.5';
+import { LISTS, SECTION_ROUTES, PRIVATE_LOCK, privateLockOf, listHref, inList, renderListTab, bindListTab, LIST_ACTIONS, topicChips, topicPickerHtml, bindTopicPicker, openTopicEditor } from './lists.js?v=3.6.5';
+import { renderReader, leaveReader, readerRefresh, hooks as readerHooks, readMeta, fileKind, KIND_LABEL, HL_COLORS, HL_NAMES, BG_PRESETS, FONTS, readerPrefs, autoFg } from './reader.js?v=3.6.5';
+import { renderArticles, renderArticleForm, ARTICLE_ACTIONS } from './articles.js?v=3.6.5';
+import { renderBlog, renderPost, renderPostEditor, BLOG_ACTIONS, postPlain } from './blog.js?v=3.6.5';
+import * as XT from './extras.js?v=3.6.5';
+import * as SEC from './secure.js?v=3.6.5';
+import * as MO from './more.js?v=3.6.5';
+import * as BI from './bookimg.js?v=3.6.5';
 
-const APP_VERSION = '3.6.4';
+const APP_VERSION = '3.6.5';
 window.__knStarted = true; // index.html'deki güvenlik ağı için: modüller sorunsuz yüklendi
 const COLORS = [['#7C5CFF', '#FF5DA2'], ['#FF6B57', '#FFB020'], ['#10B8A6', '#2F9BFF'], ['#FF5DA2', '#FFB020'], ['#2F9BFF', '#7C5CFF'], ['#10B8A6', '#7CD957'], ['#FF8A3D', '#FF5D7A']];
 const TAG_COLORS = ['#7C5CFF', '#FF5DA2', '#10B8A6', '#FF6B57', '#2F9BFF', '#FFB020', '#8E5CF7', '#13A88F'];
@@ -543,7 +543,7 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
       <label class="field"><span>Baskı</span><input name="edition" inputmode="numeric" value="${v('edition')}" placeholder="ör. 5"></label>
       <label class="field"><span>Sayfa sayısı</span><input name="pages" inputmode="numeric" value="${v('pages')}"></label></div>
       <label class="field"><span>Tür (yayın bilgisi)</span><input name="categories" value="${v('categories')}" placeholder="ör. Roman, Deneme"></label>
-      <label class="field"><span>📖 Tanıtım / arka kapak yazısı</span><textarea name="description" rows="4" placeholder="Arka kapaktaki tanıtım yazısını buraya yazın ya da yapıştırın">${v('description')}</textarea></label>
+      <div class="field"><div class="field-head"><label for="bf-desc">📖 Tanıtım / arka kapak yazısı</label><button type="button" class="btn sm" data-act="paste-desc">📋 Yapıştır</button></div><textarea id="bf-desc" name="description" rows="4" placeholder="Arka kapaktaki tanıtım yazısını buraya yazın ya da Google Lens'ten kopyalayıp 📋 Yapıştır'a basın">${v('description')}</textarea></div>
       <label class="check"><input type="checkbox" name="isNovel" ${b.isNovel ? 'checked' : ''}> Roman / öykü (içindekiler gerekmez)</label>
     </div>
     <div class="card">
@@ -608,7 +608,7 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
       const L = { title: 'kitap adı', author: 'yazar', isbn: 'ISBN', url: 'bağlantı (notlara)', cover: 'kapak resmi', text: 'metin (satırlardan seçin)' };
       $('#lookup-msg').innerHTML = `<div class="banner teal small mt txt">📥 ${n.length ? `Paylaşılan bilgiler eklendi: <b>${n.map((k) => esc(L[k] || k)).join(', ')}</b>. Lütfen kontrol edin.` : 'Taslak geri yüklendi.'}${n.includes('cover') ? '' : '<br>Kapak için: sitedeki kapak resmine parmağınızı basılı tutun → <b>Resmi paylaş</b> → <b>Kitap & Notlarım</b>.'}</div>`;
       writeDraft({ ...dr, sharedNote: [], lensText: '' });
-      if (dr.lensText && typeof dr.lensText === 'string') setTimeout(() => import('./ocr.js?v=3.6.4').then((OCR) => OCR.openOcr({ sources: imgs.sources(), onPick: ocrPick, text: dr.lensText })), 300);
+      if (dr.lensText && typeof dr.lensText === 'string') setTimeout(() => import('./ocr.js?v=3.6.5').then((OCR) => OCR.openOcr({ sources: imgs.sources(), onPick: ocrPick, text: dr.lensText })), 300);
     } else if (!fromDraft) clearDraft();
     form.addEventListener('input', saveDraft);
     form.addEventListener('click', (e) => { if (e.target.closest('a[target="_blank"]')) saveDraft(); }, true);
@@ -661,8 +661,19 @@ function renderBookForm(id, autoScan = false, listKey = '', fromDraft = false) {
       if (f) setCover(await fileToDataUrl(f, 480, 0.85));
     }
     if (a === 'cover-remove') setCover('');
+    if (a === 'paste-desc') {
+      const ta = form.description;
+      let t = '';
+      try { t = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : ''; } catch (err) { t = null; }
+      if (t === null || (t === '' && !(navigator.clipboard && navigator.clipboard.readText))) { ta.focus(); toast('Yapıştırma izni yok. Kutuya parmağınızı basılı tutun → Yapıştır', 5000); return; }
+      t = String(t).replace(/\r/g, '').trim().slice(0, 8000);
+      if (!t) { toast('Panoda metin yok. Önce Google Lens\'te metni seçip Kopyala\'ya basın.', 4500); return; }
+      ta.value = ta.value.trim() ? `${ta.value.trim()}\n\n${t}` : t;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      toast('Yapıştırıldı ✓');
+    }
     if (a === 'ocr') {
-      const OCR = await import('./ocr.js?v=3.6.4');
+      const OCR = await import('./ocr.js?v=3.6.5');
       OCR.openOcr({ sources: imgs.sources(), onPick: ocrPick });
     }
     if (a === 'ebook-pick') {

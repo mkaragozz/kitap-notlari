@@ -1,8 +1,8 @@
 // 🖼️ Kitap görselleri: ön kapak dışında arka kapak ve istenen kadar ek görsel.
 // Görseller dosya deposunda (kind: 'bimg', owner: kitap kimliği) durur; kitapta yalnızca liste tutulur:
 // b.images = [{ id: dosya kimliği, label: 'arka' | '' }]
-import * as DB from './db.js?v=3.6.4';
-import { $, esc, toast, openSheet, pickFiles, loadImage } from './ui.js?v=3.6.4';
+import * as DB from './db.js?v=3.6.5';
+import { $, esc, toast, openSheet, pickFiles, loadImage } from './ui.js?v=3.6.5';
 
 export const MAX_IMAGES = 12;
 const urls = new Map(); // dosya kimliği → blob adresi
