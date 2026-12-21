@@ -1,8 +1,8 @@
 // 3.6 eklentileri: yazar sayfası, bugünün alıntısı, kitap ayrıntıları (ödünç, raf, seri/cilt, öneren, fiyat),
 // kitap bitince değerlendirme, bitirme tarihi hesaplayıcı, okuma hedefi + seri, kâğıt kitap zamanlayıcısı.
 // Hepsi telefonda, internetsiz; ücret gerektiren hiçbir şey yok.
-import * as DB from './db.js?v=3.6.5';
-import { $, esc, view, toast, openSheet, closeSheet, go, rerender, today, fmtDate, parseDate, addDays, norm, highlight, starsBadge } from './ui.js?v=3.6.5';
+import * as DB from './db.js?v=3.6.6';
+import { $, esc, view, toast, openSheet, closeSheet, go, rerender, today, fmtDate, parseDate, addDays, norm, highlight, starsBadge } from './ui.js?v=3.6.6';
 
 const daysBetween = (a, b) => Math.round((parseDate(b) - parseDate(a)) / 864e5);
 const tl = (n) => (n == null || n === '' || isNaN(n) ? '' : Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ₺');
@@ -227,4 +227,7 @@ export function timerStop() {
 export function applyUiZoom() {
   const z = DB.getSettings().uiZoom || 100;
   document.documentElement.style.setProperty('--ui-zoom', String(z / 100));
+  const s = DB.getSettings(), pct = (v, ok) => (ok.includes(v) ? v : 100) / 100;
+  document.documentElement.style.setProperty('--nav-fs', String(pct(s.navFs, [100, 115, 130])));
+  document.documentElement.style.setProperty('--nav-is', String(pct(s.navIs, [100, 125, 150])));
 }
