@@ -28,7 +28,7 @@ Uygulama adı "Kitap & Notlarım" olarak değiştirildi.
 - **Alışveriş Listem:** Kategoriler (Market, Eczane…) altında işaretlenebilir maddeler; alınanlar ✓,
   istenirse alınanlar silinir.
 - **Uygulama sırası:** 1) A (barkod) + D (Not Defteri) + E (ayarlar, gizlilik, kılavuz), 2) C (kitap listeleri), 3) B (e-kitap okuyucu).
-- **Gizlilik iletişimi:** Gizlilik politikasına iletişim adresi olarak **mkaraggoz@gmail.com** yazılacak (kullanıcı yazılışı teyit etti).
+- **Gizlilik iletişimi:** Gizlilik politikasına iletişim adresi: **kitap1notlarim@gmail.com** (26.12.2026'da kullanıcı isteğiyle değişti; eskisi mkaraggoz@gmail.com).
 
 ## Açık sorular → hepsi "önerildiği gibi" yanıtlandı (23.11.2026)
 Tüm aşamalar bitince tek seferde **sürüm 3.0** olarak yayınlanacak.
@@ -103,7 +103,7 @@ Tüm aşamalar bitince tek seferde **sürüm 3.0** olarak yayınlanacak.
 20. **Kapsamlı gizlilik politikası:** Bütün yeni özellikleri kapsayacak şekilde yeniden yazılacak: yüklenen
     e-kitap dosyaları, kamera, fotoğraflar, kilit/PIN, yedek dosyaları, internet bağlantıları (ISBN arama,
     Kitapyurdu/Google arama düğmeleri, yazı tipleri), çerezler, çocuklar, veri silme, haklar (KVKK/GDPR
-    çerçevesinde), değişiklikler, iletişim (mkaraggoz@gmail.com). Hem uygulama içinde hem `privacy.html`.
+    çerçevesinde), değişiklikler, iletişim (kitap1notlarim@gmail.com). Hem uygulama içinde hem `privacy.html`.
 21. (Yapıldı; 2. ve 3. aşamada yeni bölümler kılavuza ve gizlilik politikasına eklenecek.) **Kullanım kılavuzu Ayarlar'da:** Ayarlar → "📘 Kullanım kılavuzu" bölümü; konulara ayrılmış, aranabilir,
     adım adım anlatım (kitap ekleme, barkod, alıntı, okuyucu, listeler, not defteri, düşünceler, günlük, kilit,
     yedekleme, dışa aktarma, kurulum ve güncelleme, sık sorulan sorular).
